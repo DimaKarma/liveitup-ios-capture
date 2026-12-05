@@ -13,8 +13,7 @@ appId: events.liveitup.app
           id: trip-sheet-close
 - runFlow:
     when:
-      notVisible:
-        id: trip-sheet-close
+      visible: '${S_CLOSE}'
     commands:
       - tapOn:
           text: '${S_CLOSE}'

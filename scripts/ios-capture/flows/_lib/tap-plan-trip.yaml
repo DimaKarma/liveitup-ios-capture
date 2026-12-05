@@ -14,8 +14,7 @@ appId: events.liveitup.app
           index: 0
 - runFlow:
     when:
-      notVisible:
-        id: plan-trip-button
+      visible: '${S_PLAN_TRIP}'
     commands:
       - tapOn:
           text: '${S_PLAN_TRIP}'
