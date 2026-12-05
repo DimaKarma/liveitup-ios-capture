@@ -1,0 +1,10 @@
+# Recording helper: one slow read-only scroll of the Home list (no tap). simctl recordVideo writes frames only
+# when the screen changes, so a still screen gives a one-frame video (run 47462222085: 0.067 s).
+appId: events.liveitup.app
+---
+- swipe:
+    start: '50%,75%'
+    end: '50%,45%'
+    duration: 1800
+- waitForAnimationToEnd:
+    timeout: 3000

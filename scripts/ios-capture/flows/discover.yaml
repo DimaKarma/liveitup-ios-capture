@@ -1,0 +1,7 @@
+# Fallback of the discover mode, used only when `maestro hierarchy` itself fails. No taps: it waits and takes a
+# screenshot so the driver start is exercised and the first screen is on record.
+appId: events.liveitup.app
+---
+- waitForAnimationToEnd:
+    timeout: 20000
+- takeScreenshot: discover-flow

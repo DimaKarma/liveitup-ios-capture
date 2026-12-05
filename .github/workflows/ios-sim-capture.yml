@@ -1,0 +1,96 @@
+name: ios-sim-capture
+
+# Manual only. Drives a prebuilt iOS SIMULATOR build of the app on a GitHub macOS runner and uploads raw
+# screenshots and a short recording. No secret is used, nothing is pushed, nothing is published.
+# Rules and rollback: scripts/ios-capture/README.md.
+on:
+  workflow_dispatch:
+    inputs:
+      artifact_url:
+        description: 'EAS simulator build artifact (https://expo.dev/artifacts/eas/<name>.tar.gz)'
+        required: true
+        type: string
+      artifact_sha256:
+        description: 'SHA-256 of the artifact (64 hex characters)'
+        required: true
+        type: string
+      expect_version:
+        description: 'Expected CFBundleShortVersionString, e.g. 1.5.2'
+        required: true
+        type: string
+        default: '1.5.2'
+      device:
+        description: 'Device frame'
+        required: true
+        type: choice
+        options:
+          - iphone-69
+        default: iphone-69
+      lang:
+        description: 'App language'
+        required: true
+        type: choice
+        options:
+          - en
+          - es
+          - fr
+          - fr-CA
+        default: en
+      flow:
+        description: 'discover = no taps, hierarchy dump only; 00-pilot-city-home = Home with a manual city'
+        required: true
+        type: choice
+        options:
+          - discover
+          - 00-pilot-city-home
+        default: discover
+      runner:
+        description: 'macOS runner label'
+        required: true
+        type: choice
+        options:
+          - macos-15
+          - macos-26
+        default: macos-15
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-sim-capture
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    name: capture (${{ inputs.device }}, ${{ inputs.lang }}, ${{ inputs.flow }})
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 40
+    steps:
+      - name: Checkout the capture scripts only
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ios-capture
+          sparse-checkout-cone-mode: true
+
+      - name: Run capture
+        # Inputs reach the script only through env, never through ${{ }} inside the script text.
+        env:
+          IN_ARTIFACT_URL: ${{ inputs.artifact_url }}
+          IN_ARTIFACT_SHA256: ${{ inputs.artifact_sha256 }}
+          IN_EXPECT_VERSION: ${{ inputs.expect_version }}
+          IN_DEVICE: ${{ inputs.device }}
+          IN_LANG: ${{ inputs.lang }}
+          IN_FLOW: ${{ inputs.flow }}
+          OUT_DIR: ${{ runner.temp }}/capture-out
+          WORK_DIR: ${{ runner.temp }}/capture-work
+        run: bash scripts/ios-capture/run-capture.sh
+
+      - name: Upload captures and diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ios-sim-capture-${{ github.run_id }}-${{ inputs.device }}-${{ inputs.lang }}-${{ inputs.flow }}
+          path: ${{ runner.temp }}/capture-out
+          retention-days: 3
+          if-no-files-found: warn

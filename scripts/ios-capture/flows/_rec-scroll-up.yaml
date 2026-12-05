@@ -1,0 +1,9 @@
+# Recording helper: scroll the Home list back to the top (read-only, no tap). See _rec-scroll-down.yaml.
+appId: events.liveitup.app
+---
+- swipe:
+    start: '50%,45%'
+    end: '50%,75%'
+    duration: 1800
+- waitForAnimationToEnd:
+    timeout: 3000

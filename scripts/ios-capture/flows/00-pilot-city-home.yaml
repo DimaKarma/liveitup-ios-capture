@@ -1,0 +1,98 @@
+# Pilot flow: first launch -> decline the location disclosure -> pick Paris by hand -> Home with real nearby shows.
+# English strings only (apps/mobile/src/i18n/catalogs/en.ts). Home only: no artist or event page, no ticket,
+# follow, bell, outbound or alerts control is ever tapped. The app is already launched by run-capture.sh
+# (one launch per run), so there is no launchApp here. UNVERIFIED until the discover run: how iOS exposes
+# testIDs and the text of an accessible row; every selector below is checked by that run.
+appId: events.liveitup.app
+---
+# 1. First screen: our location disclosure ('settings.location.askTitle', en.ts:310; buttons 'Continue' and
+#    'Not now' = common.notNow, en.ts:307) or, when it is not shown, the no-location card.
+#    Permission was reset, so it is undetermined and the disclosure appears (first-run-ask.ts:45-50).
+#    iOS merges the dialog title and body into ONE accessibility label (discover run 47459791043), so the
+#    anchor is the button's own label 'Not now'.
+- extendedWaitUntil:
+    visible: 'Not now|Set City in Settings'
+    timeout: 90000
+- runFlow:
+    when:
+      visible: 'Not now'
+    commands:
+      - tapOn: 'Not now'
+
+# 2. The app must not be on the "Update required" page (en.ts:487, UpdatesProvider.tsx:300).
+- assertNotVisible: 'Please update Live it UP'
+
+# 3. No-location card button -> Settings. iOS reads its accessibilityLabel 'Set City in Settings' (en.ts:957,
+#    SearchScreen.tsx:967), not the visible text 'Select City in Settings' (run 47460737242). NEVER tap 'This Device' or 'Allow' (they re-run the disclosure).
+- extendedWaitUntil:
+    visible: 'Set City in Settings'
+    timeout: 30000
+- tapOn: 'Set City in Settings'
+
+# 4. Settings: choose the manual mode first (en.ts:995), then type the city with ONE inputText.
+- extendedWaitUntil:
+    visible: 'Manual City Selection'
+    timeout: 30000
+- tapOn: 'Manual City Selection'
+- tapOn: 'Search any city.*'
+- inputText: 'Paris'
+
+# 5. Rows come from the bundled list at once and are replaced by the Open-Meteo answer ~250 ms later
+#    (SettingsScreen.tsx:152-160). Wait until the spinner is gone, i.e. the row is stable. The row's accessibility
+#    label is 'Select {city}' (en.ts:1003, SettingsScreen.tsx:585).
+- extendedWaitUntil:
+    visible: 'Select Paris'
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    text: 'Select Paris'
+    index: 0
+
+# 6. The label carries no country, so prove it was Paris, France and not another Paris: the Selected City line
+#    reads 'Paris ... (FR)' (SettingsScreen.tsx:508-513).
+- extendedWaitUntil:
+    visible: '.*Paris.*\(FR\).*'
+    timeout: 15000
+
+# 7. Back to Home. The back control is labelled with its destination or 'Back' (en.ts:380, 398). Both optional;
+#    the Home anchors below decide whether it worked.
+- tapOn:
+    text: 'Home'
+    optional: true
+- tapOn:
+    text: 'Back'
+    optional: true
+# On iOS 26 neither text tap reached the native back control (run 47461158350 stayed in Settings), so when the
+# Settings radio is still on screen tap the '< Home' control by position (top-left, 1320x2868 frame: x 60-210, y 290).
+- waitForAnimationToEnd:
+    timeout: 2000
+# The radio's label carries its state, so 'Manual City Selection' does not match it as a when-condition
+# (run 47461702780 SKIPPED the step); the Selected City line matched in step 6 marks Settings instead.
+- runFlow:
+    when:
+      visible: '.*Paris.*\(FR\).*'
+    commands:
+      - tapOn:
+          point: '8%,10%'
+
+# 8. Home is done when it stopped loading (testID home-pending, SearchScreen.tsx:956) and shows rows:
+#    near-list (SearchScreen.tsx:892; untested on iOS, the View may not be accessible) or, failing that, the
+#    near-title header (SearchScreen.tsx:795) with the 'Soonest first' line (en.ts:945).
+- extendedWaitUntil:
+    visible:
+      id: near-title
+    timeout: 90000
+- extendedWaitUntil:
+    notVisible:
+      id: home-pending
+    timeout: 60000
+- runFlow:
+    when:
+      notVisible:
+        id: near-list
+    commands:
+      - assertVisible: 'Soonest first'
+- assertNotVisible: 'Please update Live it UP'
+- waitForAnimationToEnd:
+    timeout: 3000
