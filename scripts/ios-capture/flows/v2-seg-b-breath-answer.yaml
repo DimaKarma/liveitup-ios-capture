@@ -6,7 +6,7 @@
 # picture and never tapped; no scrolling inside the sheet. The sheet closing is a visible change, so the sheet hold needs no nudge.
 appId: events.liveitup.app
 ---
-- startRecording: '${VIDEOS}/seg-b-${LANG_CODE}'
+- startRecording: 'seg-b-${LANG_CODE}'
 - runFlow:
     file: _lib/hold-2s.yaml
     label: 'MARK b-bar-hold-start'

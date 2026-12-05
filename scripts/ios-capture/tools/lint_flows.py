@@ -150,8 +150,11 @@ def walk(path, rel, cmds, en, names, state):
                     fail(path, "takeScreenshot must write under ${SHOTS}/: %r" % target)
             elif name == "startRecording":
                 state["rec_start"] += 1
-                if not str(body if isinstance(body, str) else (body or {}).get("path", "")).startswith("${VIDEOS}/"):
-                    fail(path, "startRecording must write under ${VIDEOS}/")
+                rec = str(body if isinstance(body, str) else (body or {}).get("path", ""))
+                # Maestro 2.13 allocates the file inside its own startRecording folder and rejects a path that resolves outside it
+                # (ArtifactCollector.allocateCommandOutput), so the path must be a plain relative name; run-capture.sh collects it into videos/.
+                if not rec or rec.startswith(("/", "$", "~")) or ".." in rec:
+                    fail(path, "startRecording must use a plain relative name (Maestro keeps it inside its own folder): %r" % rec)
             elif name == "stopRecording":
                 state["rec_stop"] += 1
             elif name == "runFlow":

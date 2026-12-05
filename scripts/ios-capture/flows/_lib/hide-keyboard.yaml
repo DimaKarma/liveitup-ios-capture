@@ -1,9 +1,10 @@
 
 # Hides the soft keyboard after typing. run-capture.sh asks the simulator for a hardware keyboard (F9), so the soft keyboard normally
-# never shows; this is the second line of defence. UNVERIFIED on a headless runner: the discover ladder reports whether a keyboard
+# never shows; this is the second line of defence. The command is optional: on an iPad with a hardware keyboard Maestro fails with "Couldn't hide the keyboard" when no soft keyboard exists (run 47520588530). UNVERIFIED on a headless runner: the discover ladder reports whether a keyboard
 # is in the hierarchy after typing, and the OCR pass rejects a frame that still shows one.
 appId: events.liveitup.app
 ---
-- hideKeyboard
+- hideKeyboard:
+    optional: true
 - waitForAnimationToEnd:
     timeout: 2000

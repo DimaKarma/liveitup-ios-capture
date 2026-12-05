@@ -11,7 +11,7 @@
 # env: VIDEOS, SHOTS, LANG_CODE, S_* of the called parts
 appId: events.liveitup.app
 ---
-- startRecording: '${VIDEOS}/seg-a-${LANG_CODE}'
+- startRecording: 'seg-a-${LANG_CODE}'
 - runFlow:
     file: _lib/hold-1s.yaml
     label: 'MARK a-hook-start'

@@ -3,7 +3,7 @@
 # probe ends on the nudge, a visible change. Home must be on screen (rung 2).
 appId: events.liveitup.app
 ---
-- startRecording: '${VIDEOS}/probe'
+- startRecording: probe
 - runFlow:
     file: ../_lib/hold-2s.yaml
     label: 'MARK a-probe-start'

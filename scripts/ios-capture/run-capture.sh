@@ -303,7 +303,7 @@ run_flow() {
 # keep their own place (diagnostics).
 collect_media() {
   local name="$1" dir f b
-  for dir in "$WORK_DIR/maestro-out/$name" "$PWD"; do
+  for dir in "$WORK_DIR/maestro-out/$name" "$WORK_DIR/maestro-debug/$name" "$PWD"; do
     [ -d "$dir" ] || continue
     while IFS= read -r f; do
       b="$(basename "$f")"
