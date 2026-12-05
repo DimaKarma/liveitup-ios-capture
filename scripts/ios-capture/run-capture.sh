@@ -412,7 +412,11 @@ case "$IN_FLOW" in
       need_time "$LADDER_GROUP_SECS" "ladder rung $rung"
       name="${LADDER_FILES[$rung]}"
       log "ladder rung $rung: $name"
-      if ! run_flow "ladder-$name" "$SCRIPT_DIR/flows/ladder/$name.yaml"; then
+      rung_rc=0
+      run_flow "ladder-$name" "$SCRIPT_DIR/flows/ladder/$name.yaml" || rung_rc=$?
+      collect_media "ladder-$name"
+      save_maestro_json "ladder-$name"
+      if [ "$rung_rc" != "0" ]; then
         ladder_dump "rung-$rung-failed"
         die "ladder rung $rung ($name) failed"
       fi

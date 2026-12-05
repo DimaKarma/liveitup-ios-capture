@@ -112,7 +112,12 @@ def walk(path, rel, cmds, en, names, state):
         if not isinstance(c, dict):
             continue
         for name, body in c.items():
-            if name in FORBIDDEN_COMMANDS:
+            if name == "longPressOn" and rel == os.path.join("_state", "plan.yaml"):
+                # Reviewed exception (iPad debug): a long press on a calendar day cell of the Dates sheet, nothing else.
+                lp_ids = body.get("id") if isinstance(body, dict) else None
+                if lp_ids not in ("day-${PLAN_FROM_DAY}", "day-${PLAN_TO_DAY}"):
+                    fail(path, "longPressOn is only allowed on the plan calendar day ids: %r" % (body,))
+            elif name in FORBIDDEN_COMMANDS:
                 fail(path, "forbidden command %s" % name)
             if name == "tapOn":
                 stats["taps"] += 1

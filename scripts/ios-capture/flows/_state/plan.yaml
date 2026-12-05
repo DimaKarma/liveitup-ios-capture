@@ -81,22 +81,56 @@ appId: events.liveitup.app
     times: 14
     commands:
       - tapOn: '${S_NEXT_MONTH}'
-- tapOn:
-    id: 'day-${PLAN_FROM_DAY}'
-- tapOn:
-    id: 'day-${PLAN_TO_DAY}'
-# the range is set when 'View shows' is enabled; if a day tap was swallowed, pick the range again (at most twice)
-- repeat:
-    while:
-      notVisible:
-        id: plan-show
-        enabled: true
-    times: 2
+- runFlow:
+    when:
+      true: ${DEVICE != 'ipad-13'}
     commands:
       - tapOn:
           id: 'day-${PLAN_FROM_DAY}'
       - tapOn:
           id: 'day-${PLAN_TO_DAY}'
+      # the range is set when 'View shows' is enabled; if a day tap was swallowed, pick the range again (at most twice)
+      - repeat:
+          while:
+            notVisible:
+              id: plan-show
+              enabled: true
+          times: 2
+          commands:
+            - tapOn:
+                id: 'day-${PLAN_FROM_DAY}'
+            - tapOn:
+                id: 'day-${PLAN_TO_DAY}'
+# iPad day pick (debug rung 3, runs 47525427113 and 47522266160: four COMPLETED day taps selected nothing). Maestro retries a tap whose
+# hierarchy did not change, which on this calendar can turn one tap into two (start, then end on the same day); retryTapIfNoChange is
+# off here. The range is complete when the hint 'Pick up to 7 days.' (English, ladder runs) is replaced by the range text; the
+# 'enabled' attribute is not trusted on iOS. Screenshots NN-cN-* are collected into shots/ by run-capture.sh.
+- runFlow:
+    when:
+      true: ${DEVICE == 'ipad-13'}
+    commands:
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - takeScreenshot: '${SHOTS}/00-c0-dbg-ipad-0-before'
+      - tapOn:
+          id: 'day-${PLAN_FROM_DAY}'
+          retryTapIfNoChange: false
+      - takeScreenshot: '${SHOTS}/01-c0-dbg-ipad-1-from'
+      - tapOn:
+          id: 'day-${PLAN_TO_DAY}'
+          retryTapIfNoChange: false
+      - takeScreenshot: '${SHOTS}/02-c0-dbg-ipad-2-to'
+      - repeat:
+          while:
+            visible: 'Pick up to.*'
+          times: 2
+          commands:
+            - longPressOn:
+                id: 'day-${PLAN_FROM_DAY}'
+            - takeScreenshot: '${SHOTS}/03-c0-dbg-ipad-3-long-from'
+            - longPressOn:
+                id: 'day-${PLAN_TO_DAY}'
+            - takeScreenshot: '${SHOTS}/04-c0-dbg-ipad-4-long-to'
 - runFlow:
     when:
       visible:
