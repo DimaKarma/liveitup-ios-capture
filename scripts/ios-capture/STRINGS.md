@@ -22,6 +22,7 @@
 | S_FAV_ADD_LAKEVIEW | favourite.add.a11y | Add {artist} to favourites | Añadir {artist} a favoritos | Ajouter {artist} aux favoris |
 | S_FAV_ADD_SCOFIELD | favourite.add.a11y | Add {artist} to favourites | Añadir {artist} a favoritos | Ajouter {artist} aux favoris |
 | S_FAV_ADD_TWRP | favourite.add.a11y | Add {artist} to favourites | Añadir {artist} a favoritos | Ajouter {artist} aux favoris |
+| S_OPEN_PROFILE | search.row.open | Open profile for {name} | Abrir perfil de {name} | Ouvrir le profil de {name} |
 | S_PLAN_LOADING | plan.loading | Finding concerts in {city}... | Buscando conciertos en {city}... | Recherche de concerts à {city}... |
 | S_SEARCHING | search.status.searching | Searching for “{query}”… | Buscando «{query}»… | Recherche de « {query} »… |
 | S_SEARCHING_STILL | search.status.still | Still searching for “{query}”… | Todavía buscando «{query}»… | Toujours à la recherche de « {query} »… |

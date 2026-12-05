@@ -44,8 +44,8 @@ FORBIDDEN_COMMANDS = {
     "addMedia", "setPermissions", "openBrowser",
 }
 OPENLINK_OK = {"liveitup://e/${EVENT_ID}"}
-POINT_OK = {"8%,10%", "57%,51%"}
-POINT_FILES = {os.path.join("_lib", "back.yaml"), "00-pilot-city-home.yaml", os.path.join("_state", "plan.yaml")}
+POINT_OK = {"8%,10%", "57%,51%", "37%,15%"}
+POINT_FILES = {os.path.join("_lib", "back.yaml"), "00-pilot-city-home.yaml", os.path.join("_state", "plan.yaml"), os.path.join("_lib", "star-from-search.yaml")}
 SWIPE_FILES = {os.path.join("_lib", "nudge.yaml"), "_rec-scroll-down.yaml", "_rec-scroll-up.yaml"}
 # The pilot flow was written and proven before the scenario; it keeps its own English taps.
 PILOT_FILES = {"00-pilot-city-home.yaml", "discover.yaml", "_rec-scroll-down.yaml", "_rec-scroll-up.yaml"}

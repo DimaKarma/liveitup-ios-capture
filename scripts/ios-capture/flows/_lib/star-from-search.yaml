@@ -3,26 +3,41 @@
 # The star on a result row only writes the local favourite list; the one-time alerts offer is declined with 'Not now'.
 # Namesake check (F10): the star's label must appear on exactly ONE row, so a second row with the same name stops the run (the index 1
 # lookup must find nothing) instead of a star landing on the wrong artist. The Favourites screen then proves the count and the dates.
-# env: QUERY (typed with ONE inputText), FAV_RX (the star's accessibility label for THAT artist),
-#      S_SEARCH_BOX, S_SEARCH_PH, S_SEARCH_CLEAR, S_SEARCHING, S_SEARCHING_STILL, S_PUSH_DECLINE, S_REM_NO
+# iPad (runs 47561620959, 47565943605): a result row that carries facts ('10 shows . US . ...') is ONE accessibility element, 'Open
+# profile for <name>, ...', and its star is not exposed, so FAV_RX never appears. Then the one position tap on the star of the FIRST
+# result row (the artist searched for, the row the screenshot shows at the top of the list); the Favourites frame proves the count.
+# env: QUERY (typed with ONE inputText), FAV_RX (the star's accessibility label for THAT artist), DEVICE,
+#      S_SEARCH_BOX, S_SEARCH_PH, S_SEARCH_CLEAR, S_SEARCHING, S_SEARCHING_STILL, S_PUSH_DECLINE, S_REM_NO, S_OPEN_PROFILE
 appId: events.liveitup.app
 ---
 - tapOn: '${S_SEARCH_BOX}|${S_SEARCH_PH}'
 - inputText: '${QUERY}'
 - extendedWaitUntil:
-    visible: '${FAV_RX}'
+    visible: '${FAV_RX}|${S_OPEN_PROFILE}'
     timeout: 45000
 - extendedWaitUntil:
     notVisible: '${S_SEARCHING}|${S_SEARCHING_STILL}'
     timeout: 30000
 - waitForAnimationToEnd:
     timeout: 3000
-- assertNotVisible:
-    text: '${FAV_RX}'
-    index: 1
-- tapOn:
-    text: '${FAV_RX}'
-    index: 0
+# The position branch comes FIRST: after its tap the label 'Add ...' is gone, so the label branch below cannot star twice.
+- runFlow:
+    when:
+      true: ${DEVICE == 'ipad-13'}
+      notVisible: '${FAV_RX}'
+    commands:
+      - tapOn:
+          point: '37%,15%'
+- runFlow:
+    when:
+      visible: '${FAV_RX}'
+    commands:
+      - assertNotVisible:
+          text: '${FAV_RX}'
+          index: 1
+      - tapOn:
+          text: '${FAV_RX}'
+          index: 0
 - waitForAnimationToEnd:
     timeout: 2000
 - runFlow: dismiss-offers.yaml

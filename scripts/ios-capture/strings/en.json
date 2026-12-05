@@ -20,6 +20,7 @@
  "S_NOT_NOW": "Not[\\s\\u00A0\\u202F]now",
  "S_NOT_PRICED": "Not[\\s\\u00A0\\u202F]priced",
  "S_NO_FARE": "No[\\s\\u00A0\\u202F]fare[\\s\\u00A0\\u202F]near[\\s\\u00A0\\u202F]this[\\s\\u00A0\\u202F]date",
+ "S_OPEN_PROFILE": "Open[\\s\\u00A0\\u202F]profile[\\s\\u00A0\\u202F]for.*",
  "S_OPEN_SETTINGS": "Open[\\s\\u00A0\\u202F]Settings",
  "S_PLAN_CITY_LABEL": "City",
  "S_PLAN_HEADER": "Plan:[\\s\\u00A0\\u202F]New[\\s\\u00A0\\u202F]York[\\s\\u00A0\\u202F]\\u00B7[\\s\\u00A0\\u202F].+",

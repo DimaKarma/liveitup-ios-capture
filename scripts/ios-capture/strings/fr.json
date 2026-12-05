@@ -20,6 +20,7 @@
  "S_NOT_NOW": "Pas[\\s\\u00A0\\u202F]maintenant",
  "S_NOT_PRICED": "Pas[\\s\\u00A0\\u202F]de[\\s\\u00A0\\u202F]prix",
  "S_NO_FARE": "Aucun[\\s\\u00A0\\u202F]tarif[\\s\\u00A0\\u202F]proche[\\s\\u00A0\\u202F]de[\\s\\u00A0\\u202F]cette[\\s\\u00A0\\u202F]date",
+ "S_OPEN_PROFILE": "Ouvrir[\\s\\u00A0\\u202F]le[\\s\\u00A0\\u202F]profil[\\s\\u00A0\\u202F]de.*",
  "S_OPEN_SETTINGS": "Ouvrir[\\s\\u00A0\\u202F]les[\\s\\u00A0\\u202F]param\\u00E8tres",
  "S_PLAN_CITY_LABEL": "Ville",
  "S_PLAN_HEADER": "Plan[\\s\\u00A0\\u202F]:[\\s\\u00A0\\u202F]New[\\s\\u00A0\\u202F]York[\\s\\u00A0\\u202F]\\u00B7[\\s\\u00A0\\u202F].+",

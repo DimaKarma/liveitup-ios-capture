@@ -32,7 +32,9 @@ SIZES = {"iphone-69": (1320, 2868), "ipad-13": (2064, 2752)}
 # store slot sizes the compose step derives from the raw frames (recorded, never applied here)
 STORE_TARGETS = {"iphone-69": (1290, 2796), "ipad-13": (2048, 2732)}
 FRAME_IDS = ["c1", "c2", "c3", "c5", "c6", "c7", "c8"]
-MUST_SHOW_DATES = {"c1", "c3", "c6", "c8"}
+# c6 is not required to show a date by OCR: its tiles stack day, month and weekday in a column and sparse OCR interleaves them with the
+# neighbouring text, so no date can be read from it; the lead reads that frame by eye (runs 47561630188, 47565952717).
+MUST_SHOW_DATES = {"c1", "c3", "c8"}
 EXEMPT_LINE = re.compile(r"(rates?\b.*\bas of|\b(?:at the|con la|selon le|au)\b[^.]*\b(?:rate|tasa|taux)\b|\bas of\b|tarifas|tarifs|taux|actualizad|mis [aà] jour|updated)", re.I)
 FORBIDDEN_ALL = [(re.compile(r"CA\s?\$"), "CA$"), (re.compile(r"\bCAD\b"), "CAD"), (re.compile(r"please update|update required", re.I), "update page")]
 FORBIDDEN_BY_FRAME = {

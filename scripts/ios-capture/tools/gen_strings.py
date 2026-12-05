@@ -59,6 +59,7 @@ KEYS = {
     "S_FAV_ADD_LAKEVIEW": ("favourite.add.a11y", "tmpl", {"artist": "Lakeview"}),
     "S_FAV_ADD_SCOFIELD": ("favourite.add.a11y", "tmpl", {"artist": "John Scofield"}),
     "S_FAV_ADD_TWRP": ("favourite.add.a11y", "tmpl", {"artist": "TWRP"}),
+    "S_OPEN_PROFILE": ("search.row.open", "prefix"),
     "S_PLAN_LOADING": ("plan.loading", "prefix"),
     "S_SEARCHING": ("search.status.searching", "prefix"),
     "S_SEARCHING_STILL": ("search.status.still", "prefix"),
