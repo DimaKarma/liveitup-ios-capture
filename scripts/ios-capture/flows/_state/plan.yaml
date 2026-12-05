@@ -112,25 +112,33 @@ appId: events.liveitup.app
       - waitForAnimationToEnd:
           timeout: 2000
       - takeScreenshot: '00-c0-dbg-ipad-0-before'
+      # Run 47530446602: tap and long press by id changed nothing on the iPad (screenshots identical). Absolute point of day 12
+      # (hierarchy bounds [552,681][624,725] on a 1032x1376 point screen = 57%,51%), then day 18 by id.
       - tapOn:
-          id: 'day-${PLAN_FROM_DAY}'
+          point: '57%,51%'
           retryTapIfNoChange: false
-      - takeScreenshot: '01-c0-dbg-ipad-1-from'
+      - takeScreenshot: '01-c0-dbg-ipad-1-point'
       - tapOn:
           id: 'day-${PLAN_TO_DAY}'
           retryTapIfNoChange: false
       - takeScreenshot: '02-c0-dbg-ipad-2-to'
-      - repeat:
-          while:
+      # Still no range: does ANY day respond? 'This weekend' selects and moves the calendar to the current month, then two December days.
+      - runFlow:
+          when:
             visible: 'Pick up to.*'
-          times: 2
           commands:
-            - longPressOn:
-                id: 'day-${PLAN_FROM_DAY}'
-            - takeScreenshot: '03-c0-dbg-ipad-3-long-from'
-            - longPressOn:
-                id: 'day-${PLAN_TO_DAY}'
-            - takeScreenshot: '04-c0-dbg-ipad-4-long-to'
+            - tapOn:
+                text: 'This weekend'
+                retryTapIfNoChange: false
+            - takeScreenshot: '03-c0-dbg-ipad-3-weekend'
+            - tapOn:
+                id: 'day-2026-12-12'
+                retryTapIfNoChange: false
+            - takeScreenshot: '04-c0-dbg-ipad-4-dec12'
+            - tapOn:
+                id: 'day-2026-12-16'
+                retryTapIfNoChange: false
+            - takeScreenshot: '05-c0-dbg-ipad-5-dec16'
 - runFlow:
     when:
       visible:

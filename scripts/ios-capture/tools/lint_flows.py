@@ -30,11 +30,11 @@ ALLOWED_TAP_TEXT = {
     "${S_VIEW_FAVS}", "${S_RAIL_FAVS}", "${S_RAIL_SEARCH}", "${S_SEARCH_BOX}|${S_SEARCH_PH}", "${FAV_RX}",
     "${S_SEARCH_CLEAR}", "${S_PUSH_DECLINE}", "${S_REM_NO}", "${S_RECENT_CLEAR}", "${S_RECENT_CLEAR_CONFIRM}",
     "${S_PLAN_TRIP}", "${S_CLOSE}", "${S_BACK_TO}", "${S_GO_BACK}", "${S_DATES}", "${S_PLAN_CITY_LABEL}", "${S_PLAN_SHOW}", "${S_PLAN_SHEET_TITLE}",
-    "${S_NEXT_MONTH}", "${ARTIST_NAME}.*", "${CITY},.*", "Open",
+    "${S_NEXT_MONTH}", "${ARTIST_NAME}.*", "${CITY},.*", "Open", "This weekend",
 }
 ALLOWED_TAP_ID = {
     "plan-trip-button", "ticket-bar-total", "trip-sheet-close", "my-shows-save", "plan-city-input", "plan-show",
-    "dates-chip", "day-${PLAN_FROM_DAY}", "day-${PLAN_TO_DAY}",
+    "dates-chip", "day-${PLAN_FROM_DAY}", "day-${PLAN_TO_DAY}", "day-2026-12-12", "day-2026-12-16",
 }
 ALLOWED_INPUT = {"${CITY}", "${QUERY}", "${SEARCH_Q}"}
 ALLOWED_QUERY_VALUES = {"lakeview", "john scofield", "twrp"}
@@ -44,8 +44,8 @@ FORBIDDEN_COMMANDS = {
     "addMedia", "setPermissions", "openBrowser",
 }
 OPENLINK_OK = {"liveitup://e/${EVENT_ID}"}
-POINT_OK = {"8%,10%"}
-POINT_FILES = {os.path.join("_lib", "back.yaml"), "00-pilot-city-home.yaml"}
+POINT_OK = {"8%,10%", "57%,51%"}
+POINT_FILES = {os.path.join("_lib", "back.yaml"), "00-pilot-city-home.yaml", os.path.join("_state", "plan.yaml")}
 SWIPE_FILES = {os.path.join("_lib", "nudge.yaml"), "_rec-scroll-down.yaml", "_rec-scroll-up.yaml"}
 # The pilot flow was written and proven before the scenario; it keeps its own English taps.
 PILOT_FILES = {"00-pilot-city-home.yaml", "discover.yaml", "_rec-scroll-down.yaml", "_rec-scroll-up.yaml"}
