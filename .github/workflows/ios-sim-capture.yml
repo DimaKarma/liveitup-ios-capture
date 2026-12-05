@@ -1,8 +1,8 @@
 name: ios-sim-capture
 
 # Manual only. Drives a prebuilt iOS SIMULATOR build of the app on a GitHub macOS runner and uploads raw
-# screenshots and a short recording. No secret is used, nothing is pushed, nothing is published.
-# Rules and rollback: scripts/ios-capture/README.md.
+# screenshots and recordings. No secret is used, nothing is pushed, nothing is published.
+# Rules, modes and rollback: scripts/ios-capture/README.md. What a run does to production: scripts/ios-capture/RUN-EFFECTS.md.
 on:
   workflow_dispatch:
     inputs:
@@ -20,30 +20,52 @@ on:
         type: string
         default: '1.5.2'
       device:
-        description: 'Device frame'
+        description: 'Device frame: iphone-69 = iPhone 17 Pro Max 1320x2868, ipad-13 = iPad Pro 13-inch 2064x2752 portrait'
         required: true
         type: choice
         options:
           - iphone-69
+          - ipad-13
         default: iphone-69
       lang:
-        description: 'App language'
+        description: 'App language (region is always US). fr-CA ships from the fr captures'
         required: true
         type: choice
         options:
           - en
           - es
           - fr
-          - fr-CA
         default: en
       flow:
-        description: 'discover = no taps, hierarchy dump only; 00-pilot-city-home = Home with a manual city'
+        description: 'discover = no taps; discover-ladder = rungs 1..ladder_max; 00-pilot-city-home = pilot; full-frames / full-video = the whole scenario'
         required: true
         type: choice
         options:
           - discover
+          - discover-ladder
           - 00-pilot-city-home
+          - full-frames
+          - full-video
         default: discover
+      ladder_max:
+        description: 'discover-ladder only: last rung to run (1-8). Rungs 5 and up call the artist-events endpoint (needs allow_effects)'
+        required: true
+        type: choice
+        options:
+          - '1'
+          - '2'
+          - '3'
+          - '4'
+          - '5'
+          - '6'
+          - '7'
+          - '8'
+        default: '4'
+      allow_effects:
+        description: 'Written switch for production effects (artist-events calls): needed by full-frames, full-video and ladder rungs 5+. Needs facts.env of TODAY (UTC)'
+        required: true
+        type: boolean
+        default: false
       runner:
         description: 'macOS runner label'
         required: true
@@ -56,13 +78,41 @@ on:
 permissions:
   contents: read
 
+# ONE group for every run of this workflow (audit F8): one run executes and at most one waits. A newer dispatch replaces an older
+# waiting one (GitHub cancels the older pending run); a run that is already executing is never cancelled.
 concurrency:
   group: ios-sim-capture
   cancel-in-progress: false
 
 jobs:
+  lint:
+    name: lint (flows, facts, tools self-tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout the capture scripts only
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ios-capture
+          sparse-checkout-cone-mode: true
+
+      - name: Static checks
+        working-directory: scripts/ios-capture
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet 'pyyaml==6.0.3'
+          PY="$RUNNER_TEMP/venv/bin/python"
+          bash -n run-capture.sh
+          "$PY" -I tools/lint_flows.py flows strings
+          "$PY" -I tools/check_facts.py facts.env sql
+          "$PY" -I tools/check_frames.py --selftest
+          "$PY" -I tools/marks_to_offsets.py --selftest
+          "$PY" -I tools/pick_device.py --selftest
+
   capture:
     name: capture (${{ inputs.device }}, ${{ inputs.lang }}, ${{ inputs.flow }})
+    needs: lint
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 40
     steps:
@@ -75,6 +125,7 @@ jobs:
 
       - name: Run capture
         # Inputs reach the script only through env, never through ${{ }} inside the script text.
+        # The script stops itself after DEADLINE_SECS (default 2100 s), five minutes before this job's own timeout, so the upload below runs.
         env:
           IN_ARTIFACT_URL: ${{ inputs.artifact_url }}
           IN_ARTIFACT_SHA256: ${{ inputs.artifact_sha256 }}
@@ -82,6 +133,8 @@ jobs:
           IN_DEVICE: ${{ inputs.device }}
           IN_LANG: ${{ inputs.lang }}
           IN_FLOW: ${{ inputs.flow }}
+          IN_LADDER_MAX: ${{ inputs.ladder_max }}
+          IN_ALLOW_EFFECTS: ${{ inputs.allow_effects }}
           OUT_DIR: ${{ runner.temp }}/capture-out
           WORK_DIR: ${{ runner.temp }}/capture-work
         run: bash scripts/ios-capture/run-capture.sh
