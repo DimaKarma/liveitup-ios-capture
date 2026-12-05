@@ -94,24 +94,23 @@ appId: events.liveitup.app
     times: 14
     commands:
       - tapOn: '${S_NEXT_MONTH}'
+# Proof round 2: one tap per day, no automatic second tap (retryTapIfNoChange false), no re-pick loop (the 'enabled' attribute is not
+# trusted on iOS and a re-pick would restart a complete range). A screenshot after the first tap is evidence for diagnosis.
 - runFlow:
     commands:
+      - waitForAnimationToEnd:
+          timeout: 1500
       - tapOn:
           id: 'day-${PLAN_FROM_DAY}'
+          retryTapIfNoChange: false
+      - waitForAnimationToEnd:
+          timeout: 1000
+      - takeScreenshot: '00-c0-dbg-ipad-0-first-tap'
       - tapOn:
           id: 'day-${PLAN_TO_DAY}'
-      # the range is set when 'View shows' is enabled; if a day tap was swallowed, pick the range again (at most twice)
-      - repeat:
-          while:
-            notVisible:
-              id: plan-show
-              enabled: true
-          times: 2
-          commands:
-            - tapOn:
-                id: 'day-${PLAN_FROM_DAY}'
-            - tapOn:
-                id: 'day-${PLAN_TO_DAY}'
+          retryTapIfNoChange: false
+      - waitForAnimationToEnd:
+          timeout: 1000
 # Proof for ipad-calendar-1205: the iPad now takes the same day taps as the iPhone (block above). The range text replaces the hint only
 # when both February taps were taken. Evidence block, iPad only.
 - runFlow:
