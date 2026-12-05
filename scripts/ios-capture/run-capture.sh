@@ -2,7 +2,8 @@
 # Live it UP: drive a prebuilt iOS SIMULATOR build on a macOS runner and collect raw captures.
 # Called by .github/workflows/ios-sim-capture.yml. Inputs arrive ONLY as environment variables (IN_*),
 # are validated here, and are never interpolated into shell text by the workflow.
-# Rules and rollback: scripts/ios-capture/README.md.
+# Rules and rollback: scripts/ios-capture/README.md. Production effects of each mode: RUN-EFFECTS.md.
+# Written for bash 3.2 (the macOS system bash): no associative arrays, no mapfile, no empty-array expansion under set -u.
 set -euo pipefail
 
 # ---- pinned tooling -------------------------------------------------------------------------------------
@@ -14,21 +15,76 @@ MAESTRO_SHA256="ccc536679ed35e3a84b7e9e5c364f2371204c291fb331fec8c00e3e496dda5ff
 
 BUNDLE_ID="events.liveitup.app"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+TOOLS="$SCRIPT_DIR/tools"
 
 OUT_DIR="${OUT_DIR:?OUT_DIR is required}"
 WORK_DIR="${WORK_DIR:?WORK_DIR is required}"
-mkdir -p "$OUT_DIR" "$WORK_DIR"
+SHOTS_DIR="$OUT_DIR/shots"
+VIDEOS_DIR="$OUT_DIR/videos"
+mkdir -p "$OUT_DIR" "$WORK_DIR" "$OUT_DIR/diagnostics" "$SHOTS_DIR" "$VIDEOS_DIR"
 exec > >(tee -a "$OUT_DIR/run.log") 2>&1
 
+# ---- the deadline (audit F8) ---------------------------------------------------------------------------
+# The job has timeout-minutes 40 (2400 s). A job killed by that timeout can lose its upload, so the script stops ITSELF earlier:
+# it will not start a group that cannot finish, and it stops a running Maestro when only 45 s are left. DEADLINE_SECS counts from here.
+START_EPOCH="$(date +%s)"
+DEADLINE_SECS="${DEADLINE_SECS:-2100}"
+[[ "$DEADLINE_SECS" =~ ^[0-9]+$ ]] || { echo "DEADLINE_SECS must be a number" >&2; exit 1; }
 STARTED_UTC="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 UDID=""
 SIM_STARTED=0
 FLOW_DONE=""
 FAIL_REASON=""
+HWKB="not attempted"
+BREW_PID=""
+RUNTIME_NAME=""
+DEVICE_TYPE_ID=""
+LOCALE=""
+FACT_SHOOT_DAY=""
+FACT_RELEASE_DAY=""
+FACT_MARGIN_DAYS=""
+FACT_EVENT_ID=""
+FACT_ARTIST_NAME=""
+FACT_CITY=""
+FACT_PLAN_FROM_DAY=""
+FACT_PLAN_TO_DAY=""
+FACT_SEARCH_Q=""
 
 now_utc() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+elapsed() { echo $(( $(date +%s) - START_EPOCH )); }
+remaining() { echo $(( DEADLINE_SECS - $(elapsed) )); }
 log() { echo "[$(now_utc)] $*"; }
 die() { FAIL_REASON="$*"; echo "FAIL: $*" >&2; exit 1; }
+
+# need_time <seconds> <what>: refuse to start a step that cannot finish inside the deadline.
+need_time() {
+  local left
+  left="$(remaining)"
+  [ "$left" -ge "$1" ] || die "deadline: $left s left, $2 needs about $1 s"
+}
+
+# run_limited <label> <command...>: run in the background, poll, and stop it when 45 s are left. Returns the command's status, 124 on a stop.
+run_limited() {
+  local label="$1" pid rc
+  shift
+  "$@" &
+  pid=$!
+  while kill -0 "$pid" 2> /dev/null; do
+    if [ "$(remaining)" -le 45 ]; then
+      log "deadline reached during $label: stopping it"
+      kill -TERM "$pid" 2> /dev/null || true
+      sleep 5
+      kill -KILL "$pid" 2> /dev/null || true
+      wait "$pid" 2> /dev/null || true
+      FAIL_REASON="deadline reached during $label"
+      return 124
+    fi
+    sleep 3
+  done
+  rc=0
+  wait "$pid" || rc=$?
+  return "$rc"
+}
 
 # Diagnostics are copied on every exit path, success or not.
 collect_diagnostics() {
@@ -47,6 +103,7 @@ collect_diagnostics() {
     xcrun simctl status_bar "$UDID" clear > /dev/null 2>&1
     xcrun simctl shutdown "$UDID" > /dev/null 2>&1
   fi
+  [ -n "$BREW_PID" ] && kill "$BREW_PID" > /dev/null 2>&1
   write_manifest "$rc"
   ( cd "$OUT_DIR" && find . -type f ! -name SHA256SUMS ! -name run.log -print0 | sort -z | xargs -0 shasum -a 256 > SHA256SUMS )
   return 0
@@ -54,62 +111,15 @@ collect_diagnostics() {
 trap collect_diagnostics EXIT
 
 write_manifest() {
-  local rc="$1"
   # run.log keeps growing after this point, so it is listed by name only and left out of the hashes.
-  M_RC="$rc" M_REASON="$FAIL_REASON" M_STARTED="$STARTED_UTC" M_ENDED="$(now_utc)" M_UDID="$UDID" \
-  M_FLOW="${IN_FLOW:-}" M_LANG="${IN_LANG:-}" M_DEVICE="${IN_DEVICE:-}" M_VERSION="${IN_EXPECT_VERSION:-}" \
-  M_ART_SHA="${IN_ARTIFACT_SHA256:-}" M_RUNTIME="${RUNTIME_NAME:-}" M_DEVTYPE="${DEVICE_TYPE_ID:-}" \
-  M_MAESTRO="$MAESTRO_VERSION" M_OUT="$OUT_DIR" \
-  python3 -I - <<'PY'
-import hashlib, json, os, subprocess
-out = os.environ["M_OUT"]
-files = {}
-for root, _dirs, names in os.walk(out):
-    for n in sorted(names):
-        p = os.path.join(root, n)
-        rel = os.path.relpath(p, out).replace(os.sep, "/")
-        if rel in ("manifest.json", "SHA256SUMS", "run.log"):
-            continue
-        h = hashlib.sha256()
-        with open(p, "rb") as f:
-            for chunk in iter(lambda: f.read(1 << 20), b""):
-                h.update(chunk)
-        files[rel] = h.hexdigest()
-def sh(cmd):
-    try:
-        return subprocess.run(cmd, capture_output=True, text=True, timeout=30).stdout.strip()
-    except Exception as e:
-        return "unavailable: %s" % e
-flow = os.environ["M_FLOW"]
-manifest = {
-    "result": "pass" if os.environ["M_RC"] == "0" else "fail",
-    "exit_code": int(os.environ["M_RC"]),
-    "fail_reason": os.environ["M_REASON"],
-    "started_utc": os.environ["M_STARTED"],
-    "ended_utc": os.environ["M_ENDED"],
-    "device_frame": os.environ["M_DEVICE"],
-    "simulator_udid": os.environ["M_UDID"],
-    "simulator_device_type": os.environ["M_DEVTYPE"],
-    "simulator_runtime": os.environ["M_RUNTIME"],
-    "xcodebuild": sh(["xcodebuild", "-version"]),
-    "maestro_version": os.environ["M_MAESTRO"],
-    "flow": flow,
-    "lang": os.environ["M_LANG"],
-    "expect_version": os.environ["M_VERSION"],
-    "artifact_sha256": os.environ["M_ART_SHA"],
-    "app_launches": 1,
-    # Counted screen mounts that move production counters (PLAN-v2 item 4). The pilot opens Home only.
-    "counted_screens": {"home": 1 if flow != "" else 0, "event_detail": 0, "artist_profile": 0, "announcement": 0},
-    "push_optin_steps": 0,
-    # User-equivalent traffic: Home reads and may write the nearby cache (PLAN-final item 2).
-    "external_calls": ["api.liveitup.events (Home nearby feed)", "geocoding-api.open-meteo.com (city search)"],
-    "file_sha256": files,
-    "run_log": "run.log (not hashed: it is still being written)",
-}
-with open(os.path.join(out, "manifest.json"), "w") as f:
-    json.dump(manifest, f, indent=2, sort_keys=True)
-    f.write("\n")
-PY
+  M_RC="$1" M_REASON="$FAIL_REASON" M_STARTED="$STARTED_UTC" M_ENDED="$(now_utc)" M_UDID="$UDID" M_OUT="$OUT_DIR" \
+  M_FLOW="${IN_FLOW:-}" M_LADDER_MAX="${IN_LADDER_MAX:-}" M_LANG="${IN_LANG:-}" M_LOCALE="$LOCALE" M_DEVICE="${IN_DEVICE:-}" \
+  M_VERSION="${IN_EXPECT_VERSION:-}" M_ART_SHA="${IN_ARTIFACT_SHA256:-}" M_RUNTIME="$RUNTIME_NAME" M_DEVTYPE="$DEVICE_TYPE_ID" \
+  M_MAESTRO="$MAESTRO_VERSION" M_ALLOW_EFFECTS="${IN_ALLOW_EFFECTS:-}" M_HWKB="$HWKB" M_DEADLINE_SECS="$DEADLINE_SECS" M_ELAPSED="$(elapsed)" \
+  M_FACT_EVENT_ID="$FACT_EVENT_ID" M_FACT_ARTIST_NAME="$FACT_ARTIST_NAME" M_FACT_CITY="$FACT_CITY" M_FACT_PLAN_FROM_DAY="$FACT_PLAN_FROM_DAY" \
+  M_FACT_PLAN_TO_DAY="$FACT_PLAN_TO_DAY" M_FACT_SEARCH_Q="$FACT_SEARCH_Q" M_FACT_SHOOT_DAY="$FACT_SHOOT_DAY" M_FACT_RELEASE_DAY="$FACT_RELEASE_DAY" \
+  M_FACT_MARGIN_DAYS="$FACT_MARGIN_DAYS" \
+  python3 -I "$TOOLS/write_manifest.py" || echo "manifest could not be written" >&2
 }
 
 # ---- 1. validate inputs ---------------------------------------------------------------------------------
@@ -119,28 +129,84 @@ SHA="${IN_ARTIFACT_SHA256:-}"
 [[ "$URL" =~ ^https://expo\.dev/artifacts/eas/[A-Za-z0-9._-]+\.tar\.gz$ ]] || die "artifact_url does not match https://expo.dev/artifacts/eas/<name>.tar.gz"
 [[ "$SHA" =~ ^[0-9a-f]{64}$ ]] || die "artifact_sha256 must be 64 lowercase hex characters"
 [[ "${IN_EXPECT_VERSION:-}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "expect_version must look like 1.5.2"
-case "${IN_DEVICE:-}" in iphone-69) ;; *) die "device not in allowlist: iphone-69" ;; esac
-case "${IN_LANG:-}" in en | es | fr | fr-CA) ;; *) die "lang not in allowlist: en es fr fr-CA" ;; esac
-case "${IN_FLOW:-}" in discover | 00-pilot-city-home) ;; *) die "flow not in allowlist: discover 00-pilot-city-home" ;; esac
-# The pilot flow taps English strings, so it runs in English only.
-if [ "$IN_FLOW" != "discover" ] && [ "$IN_LANG" != "en" ]; then
-  die "flow $IN_FLOW has English strings only; use lang=en or flow=discover"
+case "${IN_DEVICE:-}" in iphone-69 | ipad-13) ;; *) die "device not in allowlist: iphone-69 ipad-13" ;; esac
+case "${IN_LANG:-}" in en | es | fr) ;; *) die "lang not in allowlist: en es fr (fr-CA ships from the fr captures)" ;; esac
+case "${IN_FLOW:-}" in discover | 00-pilot-city-home | discover-ladder | full-frames | full-video) ;; *) die "flow not in allowlist: discover 00-pilot-city-home discover-ladder full-frames full-video" ;; esac
+IN_LADDER_MAX="${IN_LADDER_MAX:-4}"
+[[ "$IN_LADDER_MAX" =~ ^[1-8]$ ]] || die "ladder_max must be a digit from 1 to 8"
+IN_ALLOW_EFFECTS="${IN_ALLOW_EFFECTS:-false}"
+case "$IN_ALLOW_EFFECTS" in true | false) ;; *) die "allow_effects must be true or false" ;; esac
+# The pilot flow taps English strings and one iPhone position, so it runs on the iPhone in English only.
+if [ "$IN_FLOW" = "00-pilot-city-home" ] && { [ "$IN_LANG" != "en" ] || [ "$IN_DEVICE" != "iphone-69" ]; }; then
+  die "flow 00-pilot-city-home runs with device=iphone-69 and lang=en only"
 fi
+# Language and region are separate (audit F5): the region is US in every run so the app's currency is USD. The simulator's own system
+# language stays English, so the system 'Open in Live it UP?' dialog says 'Open'.
 case "$IN_LANG" in
   en) LOCALE="en_US" ;;
-  es) LOCALE="es_ES" ;;
-  fr) LOCALE="fr_FR" ;;
-  fr-CA) LOCALE="fr_CA" ;;
+  es) LOCALE="es_US" ;;
+  fr) LOCALE="fr_US" ;;
 esac
-FLOW_FILE="$SCRIPT_DIR/flows/$IN_FLOW.yaml"
-[ -f "$FLOW_FILE" ] || die "flow file missing: $FLOW_FILE"
+case "$IN_DEVICE" in
+  iphone-69) PLAN_PRESET=0 ;;
+  ipad-13) PLAN_PRESET=1 ;; # the plan is set before the chain on iPad (flows/g1b-plan-first.yaml)
+esac
+
+# Does this run touch production beyond a reader's Home load? (RUN-EFFECTS.md) Then it needs the written switch AND today's shoot-day facts.
+EFFECT_RUN=0
+case "$IN_FLOW" in
+  full-frames | full-video) EFFECT_RUN=1 ;;
+  discover-ladder) if [ "$IN_LADDER_MAX" -ge 5 ]; then EFFECT_RUN=1; fi ;;
+esac
+FACTS_MODE=""
+if [ "$EFFECT_RUN" = "1" ]; then
+  WHAT="flow $IN_FLOW"
+  if [ "$IN_FLOW" = "discover-ladder" ]; then WHAT="flow $IN_FLOW up to rung $IN_LADDER_MAX"; fi
+  [ "$IN_ALLOW_EFFECTS" = "true" ] || die "$WHAT calls the artist-events endpoint: set allow_effects=true (RUN-EFFECTS.md)"
+  FACTS_MODE="--live"
+fi
+FACT_ARGS=()
+FACTS_OUT="$(python3 -I "$TOOLS/check_facts.py" "$SCRIPT_DIR/facts.env" "$SCRIPT_DIR/sql" $FACTS_MODE --emit)" || { echo "$FACTS_OUT"; die "facts.env check failed (see above)"; }
+echo "$FACTS_OUT" | grep -v '^FACT ' || true
+while IFS= read -r line; do
+  case "$line" in
+    "FACT "*)
+      kv="${line#FACT }"
+      key="${kv%%=*}"
+      val="${kv#*=}"
+      [[ "$key" =~ ^[A-Z_]+$ ]] || die "bad fact key"
+      printf -v "FACT_$key" '%s' "$val"
+      case "$key" in
+        SHOOT_DAY | RELEASE_DAY | MARGIN_DAYS) ;;
+        *) FACT_ARGS+=(-e "$kv") ;;
+      esac
+      ;;
+  esac
+done <<< "$FACTS_OUT"
+[ "${#FACT_ARGS[@]}" -eq 14 ] || die "facts.env gave $(( ${#FACT_ARGS[@]} / 2 )) values, expected 7"
+
+STR_ARGS=()
+STR_OUT="$(python3 -I "$TOOLS/strings_args.py" "$SCRIPT_DIR/strings" "$IN_LANG")" || die "strings for $IN_LANG could not be read"
+while IFS= read -r line; do
+  STR_ARGS+=(-e "$line")
+done <<< "$STR_OUT"
+log "facts: ${#FACT_ARGS[@]} values; strings: ${#STR_ARGS[@]} names for $IN_LANG; mode $IN_FLOW; effects run: $EFFECT_RUN"
 
 # ---- 2. environment facts -------------------------------------------------------------------------------
 log "runner: $(sw_vers -productName) $(sw_vers -productVersion), arch $(uname -m)"
 xcodebuild -version
 xcrun simctl list runtimes
-xcrun simctl list devicetypes | grep -i "iPhone 1[67] Pro Max" || true
+xcrun simctl list devicetypes | grep -i "iPhone 1[67] Pro Max\|iPad Pro 13" || true
 java -version 2>&1 || true
+
+# The OCR pass needs tesseract; installing it takes a minute, so it runs in the background while the simulator works (full modes only).
+case "$IN_FLOW" in
+  full-frames | full-video)
+    log "installing tesseract in the background"
+    ( HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 HOMEBREW_NO_ENV_HINTS=1 brew install tesseract > "$OUT_DIR/diagnostics/brew-tesseract.log" 2>&1 ) &
+    BREW_PID=$!
+    ;;
+esac
 
 # ---- 3. download and verify the app ---------------------------------------------------------------------
 ART_DIR="$WORK_DIR/artifact"
@@ -181,40 +247,32 @@ unzip -q "$MAESTRO_DIR/maestro.zip" -d "$MAESTRO_DIR/unpacked"
 export PATH="$MAESTRO_DIR/unpacked/maestro/bin:$PATH"
 export MAESTRO_CLI_NO_ANALYTICS=1
 export MAESTRO_DRIVER_STARTUP_TIMEOUT=180000
-if ! JAVA_HOME="$(/usr/libexec/java_home -v 17+ 2>/dev/null)"; then die "no Java 17+ on the runner"; fi
+if ! JAVA_HOME="$(/usr/libexec/java_home -v 17+ 2> /dev/null)"; then die "no Java 17+ on the runner"; fi
 export JAVA_HOME
 maestro --version
 
 # ---- 5. pick runtime and device from what the runner really has ----------------------------------------
-PICK="$(xcrun simctl list -j | python3 -I -c '
-import json, sys
-d = json.load(sys.stdin)
-def ver(r):
-    return tuple(int(x) for x in r.get("version", "0").split(".") if x.isdigit())
-runtimes = [r for r in d["runtimes"] if r.get("isAvailable") and r.get("platform", "iOS") == "iOS"]
-runtimes.sort(key=ver, reverse=True)
-wanted = ["com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro-Max", "com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro-Max"]
-for dev in wanted:
-    for r in runtimes:
-        ids = [t["identifier"] for t in r.get("supportedDeviceTypes", [])]
-        if dev in ids:
-            print(r["identifier"], r["name"], dev)
-            sys.exit(0)
-sys.exit(1)
-')" || die "no available iOS runtime with an iPhone 17 or 16 Pro Max device type"
-RUNTIME_ID="$(echo "$PICK" | awk '{print $1}')"
-RUNTIME_NAME="$(echo "$PICK" | awk '{print $2 " " $3}')"
-DEVICE_TYPE_ID="$(echo "$PICK" | awk '{print $NF}')"
-log "runtime $RUNTIME_ID ($RUNTIME_NAME), device type $DEVICE_TYPE_ID"
+PICK="$(xcrun simctl list -j | python3 -I "$TOOLS/pick_device.py" "$IN_DEVICE")" || die "no available iOS runtime with a device type for $IN_DEVICE"
+IFS=$'\t' read -r RUNTIME_ID RUNTIME_LABEL DEVICE_TYPE_ID DEVICE_TYPE_NAME <<< "$PICK"
+RUNTIME_NAME="$RUNTIME_LABEL $DEVICE_TYPE_NAME"
+log "runtime $RUNTIME_ID ($RUNTIME_LABEL), device type $DEVICE_TYPE_ID ($DEVICE_TYPE_NAME)"
 
 # ---- 6. simulator ---------------------------------------------------------------------------------------
+# Hardware keyboard (audit F9): ask the Simulator preference for a connected hardware keyboard so no soft keyboard covers the frames.
+# UNVERIFIED on a headless runner (no Simulator.app window): the ladder's rung 4 dump counts keyboard elements and says whether it worked.
+if defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool true 2> /dev/null; then
+  HWKB="ConnectHardwareKeyboard=$(defaults read com.apple.iphonesimulator ConnectHardwareKeyboard 2> /dev/null || echo unreadable); effect proven only by the ladder keyboard probe"
+else
+  HWKB="defaults write failed"
+fi
+log "hardware keyboard step: $HWKB"
 UDID="$(xcrun simctl create "liveitup-capture-$$" "$DEVICE_TYPE_ID" "$RUNTIME_ID")" || die "simctl create failed"
 log "simulator $UDID"
 xcrun simctl boot "$UDID" || die "simctl boot failed"
 SIM_STARTED=1
 xcrun simctl bootstatus "$UDID" -b || die "simctl bootstatus failed"
 xcrun simctl ui "$UDID" appearance light
-xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
+xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularMode active --cellularBars 4 --wifiBars 3
 xcrun simctl install "$UDID" "$APP_PATH" || die "simctl install failed"
 # Reset every permission so the first-run state is the same on every run (PLAN-v2 item 3). A failure stops the run.
 xcrun simctl privacy "$UDID" reset all "$BUNDLE_ID" || die "simctl privacy reset all failed (see the line above)"
@@ -223,44 +281,198 @@ xcrun simctl privacy "$UDID" reset all "$BUNDLE_ID" || die "simctl privacy reset
 log "launching $BUNDLE_ID, language $IN_LANG, locale $LOCALE"
 xcrun simctl launch "$UDID" "$BUNDLE_ID" -AppleLanguages "($IN_LANG)" -AppleLocale "$LOCALE" || die "simctl launch failed"
 
-mkdir -p "$WORK_DIR/maestro-debug"
+mkdir -p "$WORK_DIR/maestro-debug" "$WORK_DIR/maestro-out"
 MAESTRO_COMMON=(--device "$UDID")
+# Everything a flow reads arrives as -e NAME=VALUE: the device, the language, the folders, the facts and the strings of the language.
+ENV_ARGS=(-e "DEVICE=$IN_DEVICE" -e "LANG_CODE=$IN_LANG" -e "SHOTS=$SHOTS_DIR" -e "VIDEOS=$VIDEOS_DIR" -e "PLAN_PRESET=$PLAN_PRESET")
+ENV_ARGS+=("${FACT_ARGS[@]}")
+ENV_ARGS+=("${STR_ARGS[@]}")
 
 shot() { xcrun simctl io "$UDID" screenshot --type=png "$1"; }
 
+# run_flow <name> <flow file>: one Maestro invocation (one driver start, ~20 s), debug output per name. Stops itself at the deadline.
+run_flow() {
+  local name="$1" flow="$2"
+  mkdir -p "$WORK_DIR/maestro-debug/$name" "$WORK_DIR/maestro-out/$name"
+  run_limited "$name" maestro "${MAESTRO_COMMON[@]}" test "${ENV_ARGS[@]}" \
+    --debug-output "$WORK_DIR/maestro-debug/$name" --test-output-dir "$WORK_DIR/maestro-out/$name" "$flow"
+}
+
+# collect_media <name>: takeScreenshot and startRecording are asked to write under SHOTS and VIDEOS; whatever Maestro put in its own
+# output folder or the working directory under a scenario file name is moved there too (OPEN.md Q3). Maestro's own failure screenshots
+# keep their own place (diagnostics).
+collect_media() {
+  local name="$1" dir f b
+  for dir in "$WORK_DIR/maestro-out/$name" "$PWD"; do
+    [ -d "$dir" ] || continue
+    while IFS= read -r f; do
+      b="$(basename "$f")"
+      if [ ! -e "$SHOTS_DIR/$b" ]; then mv "$f" "$SHOTS_DIR/$b"; log "moved screenshot $b into shots/"; fi
+    done < <(find "$dir" -maxdepth 4 -type f -name '[0-9][0-9]-c[0-9]-*.png' 2> /dev/null)
+    while IFS= read -r f; do
+      b="$(basename "$f")"
+      if [ ! -e "$VIDEOS_DIR/$b" ]; then mv "$f" "$VIDEOS_DIR/$b"; log "moved recording $b into videos/"; fi
+    done < <(find "$dir" -maxdepth 4 -type f \( -name 'seg-[abc]-*.mov' -o -name 'seg-[abc]-*.mp4' -o -name 'probe.mov' -o -name 'probe.mp4' \) 2> /dev/null)
+  done
+}
+
+check_sizes() {
+  python3 -I "$TOOLS/check_frames.py" --dir "$1" --device "$IN_DEVICE" --lang "$IN_LANG" --out "$WORK_DIR/sizes-$2.json" --sizes-only
+}
+
 # ---- 8. flow --------------------------------------------------------------------------------------------
-if [ "$IN_FLOW" = "discover" ]; then
-  # Read-only: no taps. Dump what the app exposes so the pilot flow can be written against facts.
-  log "discover: waiting 25 s, then hierarchy and screenshot"
-  sleep 25
-  shot "$OUT_DIR/discover-launch.png"
-  if maestro "${MAESTRO_COMMON[@]}" hierarchy > "$OUT_DIR/hierarchy.json" 2> "$OUT_DIR/hierarchy.err"; then
-    log "hierarchy dumped ($(wc -c < "$OUT_DIR/hierarchy.json") bytes)"
-  else
-    log "maestro hierarchy failed (see hierarchy.err); falling back to the no-tap discover flow"
-    maestro "${MAESTRO_COMMON[@]}" test --debug-output "$WORK_DIR/maestro-debug" "$FLOW_FILE" || log "discover flow failed"
-  fi
-  FLOW_DONE="discover"
-else
-  log "running flow $IN_FLOW"
-  maestro "${MAESTRO_COMMON[@]}" test --debug-output "$WORK_DIR/maestro-debug" "$FLOW_FILE" || die "maestro flow $IN_FLOW failed"
-  FLOW_DONE="$IN_FLOW"
-  sleep 2
-  shot "$OUT_DIR/home-light-iphone69-en.png"
-  # simctl writes frames only when the screen changes (a still screen gave a 0.067 s file, run 47462222085),
-  # so the recording carries one slow read-only scroll down and back up; no tap.
-  log "recording with a read-only scroll"
-  xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT_DIR/home-light-iphone69-en.mov" &
-  REC_PID=$!
-  REC_T0=$(date +%s)
-  sleep 1
-  maestro "${MAESTRO_COMMON[@]}" test "$SCRIPT_DIR/flows/_rec-scroll-down.yaml" || log "scroll down failed"
-  sleep 2
-  maestro "${MAESTRO_COMMON[@]}" test "$SCRIPT_DIR/flows/_rec-scroll-up.yaml" || log "scroll up failed"
-  REC_LEFT=$(( 11 - ($(date +%s) - REC_T0) ))
-  [ "$REC_LEFT" -gt 0 ] && sleep "$REC_LEFT"
-  kill -INT "$REC_PID" 2>/dev/null || true
-  wait "$REC_PID" 2>/dev/null || true
-  [ -s "$OUT_DIR/home-light-iphone69-en.mov" ] || die "recording is empty"
-fi
-log "done: $FLOW_DONE"
+case "$IN_FLOW" in
+  discover)
+    # Read-only: no taps. Dump what the app exposes so the flows can be checked against facts.
+    FLOW_FILE="$SCRIPT_DIR/flows/discover.yaml"
+    log "discover: waiting 25 s, then hierarchy and screenshot"
+    sleep 25
+    shot "$OUT_DIR/discover-launch.png"
+    if maestro "${MAESTRO_COMMON[@]}" hierarchy > "$OUT_DIR/hierarchy.json" 2> "$OUT_DIR/hierarchy.err"; then
+      log "hierarchy dumped ($(wc -c < "$OUT_DIR/hierarchy.json") bytes)"
+    else
+      log "maestro hierarchy failed (see hierarchy.err); falling back to the no-tap discover flow"
+      maestro "${MAESTRO_COMMON[@]}" test --debug-output "$WORK_DIR/maestro-debug" "$FLOW_FILE" || log "discover flow failed"
+    fi
+    mkdir -p "$OUT_DIR/discover"
+    cp "$OUT_DIR/discover-launch.png" "$OUT_DIR/discover/rung-0.png"
+    check_sizes "$OUT_DIR/discover" discover || die "discover screenshot has the wrong size (see above)"
+    FLOW_DONE="discover"
+    ;;
+
+  00-pilot-city-home)
+    FLOW_FILE="$SCRIPT_DIR/flows/00-pilot-city-home.yaml"
+    log "running flow $IN_FLOW"
+    maestro "${MAESTRO_COMMON[@]}" test --debug-output "$WORK_DIR/maestro-debug" "$FLOW_FILE" || die "maestro flow $IN_FLOW failed"
+    FLOW_DONE="$IN_FLOW"
+    sleep 2
+    shot "$OUT_DIR/home-light-iphone69-en.png"
+    # simctl writes frames only when the screen changes (a still screen gave a 0.067 s file, run 47462222085),
+    # so the recording carries one slow read-only scroll down and back up; no tap.
+    log "recording with a read-only scroll"
+    xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT_DIR/home-light-iphone69-en.mov" &
+    REC_PID=$!
+    REC_T0=$(date +%s)
+    sleep 1
+    maestro "${MAESTRO_COMMON[@]}" test "$SCRIPT_DIR/flows/_rec-scroll-down.yaml" || log "scroll down failed"
+    sleep 2
+    maestro "${MAESTRO_COMMON[@]}" test "$SCRIPT_DIR/flows/_rec-scroll-up.yaml" || log "scroll up failed"
+    REC_LEFT=$(( 11 - ($(date +%s) - REC_T0) ))
+    [ "$REC_LEFT" -gt 0 ] && sleep "$REC_LEFT"
+    kill -INT "$REC_PID" 2> /dev/null || true
+    wait "$REC_PID" 2> /dev/null || true
+    [ -s "$OUT_DIR/home-light-iphone69-en.mov" ] || die "recording is empty"
+    mkdir -p "$OUT_DIR/pilot-size"
+    cp "$OUT_DIR/home-light-iphone69-en.png" "$OUT_DIR/pilot-size/pilot.png"
+    check_sizes "$OUT_DIR/pilot-size" pilot || die "pilot screenshot has the wrong size (see above)"
+    ;;
+
+  discover-ladder)
+    # The ladder (MATRIX.md): each rung is its own Maestro invocation, followed by a simctl screenshot and a hierarchy dump, so the first
+    # runs settle what the flows assumed (labels, ids, back controls, the keyboard, recording) before any full run. Rungs 5 and up have
+    # production effects (RUN-EFFECTS.md) and were gated above.
+    LADDER_DIR="$OUT_DIR/ladder"
+    mkdir -p "$LADDER_DIR"
+    LADDER_FILES=("" r1-city r2-home r3-plan r4-search r5-chain r6-trip r7-save r8-favourites)
+    LADDER_GROUP_SECS=75
+    : > "$LADDER_DIR/report.txt"
+    ladder_dump() { # <label>
+      shot "$LADDER_DIR/$1.png"
+      if maestro "${MAESTRO_COMMON[@]}" hierarchy > "$LADDER_DIR/$1.hierarchy.json" 2> "$LADDER_DIR/$1.hierarchy.err"; then
+        local t n
+        {
+          echo "== $1 ($(wc -c < "$LADDER_DIR/$1.hierarchy.json") bytes of hierarchy)"
+          for t in "Back to" "Go back" "Keyboard" '"space"' '"shift"' "ticket-bar-total" "plan-trip-button" "dates-chip" "day-2027" "home-pending" \
+            "my-shows-save" "trip-sheet-close" "near-title" "Open in"; do
+            n="$(grep -c -F -- "$t" "$LADDER_DIR/$1.hierarchy.json" || true)"
+            echo "   $t: $n"
+          done
+        } >> "$LADDER_DIR/report.txt"
+      else
+        echo "== $1: hierarchy dump failed (see $1.hierarchy.err)" >> "$LADDER_DIR/report.txt"
+      fi
+    }
+    ladder_dump rung-0
+    rung=1
+    while [ "$rung" -le "$IN_LADDER_MAX" ]; do
+      need_time "$LADDER_GROUP_SECS" "ladder rung $rung"
+      name="${LADDER_FILES[$rung]}"
+      log "ladder rung $rung: $name"
+      if ! run_flow "ladder-$name" "$SCRIPT_DIR/flows/ladder/$name.yaml"; then
+        ladder_dump "rung-$rung-failed"
+        die "ladder rung $rung ($name) failed"
+      fi
+      ladder_dump "rung-$rung"
+      if [ "$rung" = "2" ]; then
+        # The recording probe (no production effect): does Maestro's startRecording work, where does the file land, do the MARK labels
+        # reach the commands log? A failure here is a finding, not a stop.
+        need_time "$LADDER_GROUP_SECS" "the recording probe"
+        if run_flow "ladder-probe" "$SCRIPT_DIR/flows/ladder/rp-record-probe.yaml"; then
+          collect_media "ladder-probe"
+          ls -l "$VIDEOS_DIR" >> "$LADDER_DIR/report.txt" 2>&1 || true
+          if python3 -I "$TOOLS/marks_to_offsets.py" "$WORK_DIR"/maestro-debug/ladder-probe/commands-*.json --out "$LADDER_DIR/probe-offsets.json" >> "$LADDER_DIR/report.txt" 2>&1; then
+            log "recording probe: offsets written"
+          else
+            log "recording probe: marks_to_offsets.py failed (see ladder/report.txt): the commands-file shape differs"
+          fi
+        else
+          log "recording probe: the flow failed (see diagnostics): startRecording is not usable as written"
+        fi
+      fi
+      rung=$((rung + 1))
+    done
+    check_sizes "$LADDER_DIR" ladder || die "a ladder screenshot has the wrong size (see above)"
+    FLOW_DONE="discover-ladder $IN_LADDER_MAX"
+    ;;
+
+  full-frames | full-video)
+    GROUP_FILES=("g1-setup")
+    GROUP_SECS=("300")
+    if [ "$IN_DEVICE" = "ipad-13" ]; then
+      GROUP_FILES+=("g1b-plan-first")
+      GROUP_SECS+=("200")
+    fi
+    if [ "$IN_FLOW" = "full-video" ]; then GROUP_FILES+=("g2-chain-video"); else GROUP_FILES+=("g2-chain-frames"); fi
+    GROUP_SECS+=("330")
+    GROUP_FILES+=("g3-tail")
+    GROUP_SECS+=("540") # includes the OCR pass that follows (about 120 s)
+    : > "$OUT_DIR/groups.tsv"
+    i=0
+    while [ "$i" -lt "${#GROUP_FILES[@]}" ]; do
+      g="${GROUP_FILES[$i]}"
+      need_time "${GROUP_SECS[$i]}" "group $g"
+      g_start="$(now_utc)"
+      log "group $g"
+      rc=0
+      run_flow "$g" "$SCRIPT_DIR/flows/$g.yaml" || rc=$?
+      printf '%s\t%s\t%s\t%s\n' "$g" "$g_start" "$(now_utc)" "$rc" >> "$OUT_DIR/groups.tsv"
+      collect_media "$g"
+      if [ "$rc" != "0" ]; then
+        [ -n "$FAIL_REASON" ] || FAIL_REASON="maestro group $g failed (exit $rc)"
+        exit 1
+      fi
+      check_sizes "$SHOTS_DIR" "after-$g" || die "after group $g: a screenshot is missing or has the wrong size (see above)"
+      i=$((i + 1))
+    done
+    FLOW_DONE="$IN_FLOW"
+    if [ "$IN_FLOW" = "full-video" ]; then
+      for seg in a b c; do
+        found="$(find "$VIDEOS_DIR" -maxdepth 1 -type f -name "seg-$seg-$IN_LANG.*" | head -n 1)"
+        [ -n "$found" ] && [ -s "$found" ] || die "recording seg-$seg-$IN_LANG is missing or empty in videos/"
+        log "recording $(basename "$found"): $(stat -f%z "$found") bytes"
+      done
+      python3 -I "$TOOLS/marks_to_offsets.py" "$WORK_DIR"/maestro-debug/g2-chain-video/commands-*.json --out "$VIDEOS_DIR/offsets.json" \
+        || die "marks_to_offsets.py failed: the MARK labels did not reach the commands log in the expected shape"
+    fi
+    # The OCR, date and text pass over every frame (audit F6, F7, F10). A job that cannot run it is red: absence of a complaint is not a pass.
+    if [ -n "$BREW_PID" ]; then
+      if wait "$BREW_PID"; then log "tesseract installed"; else log "tesseract install failed (see diagnostics/brew-tesseract.log)"; fi
+      BREW_PID=""
+    fi
+    need_time 60 "the frame check"
+    python3 -I "$TOOLS/check_frames.py" --dir "$SHOTS_DIR" --device "$IN_DEVICE" --lang "$IN_LANG" \
+      --release-day "$FACT_RELEASE_DAY" --shoot-day "$FACT_SHOOT_DAY" --margin "$FACT_MARGIN_DAYS" --out "$OUT_DIR/frames-report.json" \
+      || die "frame check failed: sizes, dates or text (see frames-report.json and ocr/)"
+    ;;
+esac
+log "done: $FLOW_DONE (elapsed $(elapsed) s of $DEADLINE_SECS)"
