@@ -112,33 +112,23 @@ appId: events.liveitup.app
       - waitForAnimationToEnd:
           timeout: 2000
       - takeScreenshot: '00-c0-dbg-ipad-0-before'
-      # Run 47530446602: tap and long press by id changed nothing on the iPad (screenshots identical). Absolute point of day 12
-      # (hierarchy bounds [552,681][624,725] on a 1032x1376 point screen = 57%,51%), then day 18 by id.
+      # Runs 47530446602 and 47533071999: day taps in February (by id, by point, short and long) changed nothing. The quick-pick pill sets
+      # the range directly (PlanAheadSheet.tsx setSelection) and moves the calendar to its month: it is the iPad way to a range.
       - tapOn:
-          point: '57%,51%'
+          text: 'This weekend.*'
           retryTapIfNoChange: false
-      - takeScreenshot: '01-c0-dbg-ipad-1-point'
+      - waitForAnimationToEnd:
+          timeout: 1500
+      - takeScreenshot: '01-c0-dbg-ipad-1-pill'
+      # Control: do day cells respond at all? A tap on a day after a complete range starts a new one, so the hint 'Pick up to.*' returns.
       - tapOn:
-          id: 'day-${PLAN_TO_DAY}'
+          id: 'day-2026-12-12'
           retryTapIfNoChange: false
-      - takeScreenshot: '02-c0-dbg-ipad-2-to'
-      # Still no range: does ANY day respond? 'This weekend' selects and moves the calendar to the current month, then two December days.
-      - runFlow:
-          when:
-            visible: 'Pick up to.*'
-          commands:
-            - tapOn:
-                text: 'This weekend'
-                retryTapIfNoChange: false
-            - takeScreenshot: '03-c0-dbg-ipad-3-weekend'
-            - tapOn:
-                id: 'day-2026-12-12'
-                retryTapIfNoChange: false
-            - takeScreenshot: '04-c0-dbg-ipad-4-dec12'
-            - tapOn:
-                id: 'day-2026-12-16'
-                retryTapIfNoChange: false
-            - takeScreenshot: '05-c0-dbg-ipad-5-dec16'
+      - takeScreenshot: '02-c0-dbg-ipad-2-dec12'
+      - tapOn:
+          id: 'day-2026-12-16'
+          retryTapIfNoChange: false
+      - takeScreenshot: '03-c0-dbg-ipad-3-dec16'
 - runFlow:
     when:
       visible:
