@@ -11,6 +11,16 @@ appId: events.liveitup.app
       true: ${DEVICE == 'ipad-13'}
     commands:
       - tapOn: '${S_RAIL_SEARCH}'
+      # a focused text input (no soft keyboard to hide on the iPad) makes React Native swallow the first tap outside it (run 47524255067):
+      # when the Home search box is not there after a second, tap the rail item again, at most twice more
+      - repeat:
+          while:
+            notVisible: '${S_SEARCH_BOX}|${S_SEARCH_PH}'
+          times: 2
+          commands:
+            - waitForAnimationToEnd:
+                timeout: 1000
+            - tapOn: '${S_RAIL_SEARCH}'
 - runFlow:
     when:
       true: ${DEVICE != 'ipad-13'}
