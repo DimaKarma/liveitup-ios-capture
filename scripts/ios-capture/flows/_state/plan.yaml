@@ -17,15 +17,21 @@ appId: events.liveitup.app
       - tapOn:
           id: dates-chip
           retryTapIfNoChange: false
+# The fallback runs only when the chip tap did not happen: an open sheet covers the chip, so 'chip not visible' alone is also true after
+# a SUCCESSFUL tap (run 47516019025). The sheet title decides first; one condition per level (a 'when' holds one notVisible).
 - runFlow:
     when:
-      notVisible:
-        id: dates-chip
+      notVisible: '${S_PLAN_SHEET_TITLE}'
     commands:
-      - tapOn:
-          text: '${S_DATES}'
-          index: 0
-          retryTapIfNoChange: false
+      - runFlow:
+          when:
+            notVisible:
+              id: dates-chip
+          commands:
+            - tapOn:
+                text: '${S_DATES}'
+                index: 0
+                retryTapIfNoChange: false
 - extendedWaitUntil:
     visible: '${S_PLAN_SHEET_TITLE}'
     timeout: 30000
@@ -74,10 +80,12 @@ appId: events.liveitup.app
     commands:
       - tapOn:
           id: plan-show
+# Same reason: a successful 'View shows' closes the sheet and the button with it; the fallback only while the sheet is still open.
 - runFlow:
     when:
       notVisible:
         id: plan-show
+      visible: '${S_PLAN_SHEET_TITLE}'
     commands:
       - tapOn:
           text: '${S_PLAN_SHOW}'
