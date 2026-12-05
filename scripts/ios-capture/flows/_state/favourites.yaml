@@ -14,16 +14,19 @@ appId: events.liveitup.app
     file: ../_lib/star-from-search.yaml
     env:
       QUERY: 'lakeview'
+      ALLOW_SECOND: 'true'
       FAV_RX: '${S_FAV_ADD_LAKEVIEW}'
 - runFlow:
     file: ../_lib/star-from-search.yaml
     env:
       QUERY: 'john scofield'
+      ALLOW_SECOND: 'false'
       FAV_RX: '${S_FAV_ADD_SCOFIELD}'
 - runFlow:
     file: ../_lib/star-from-search.yaml
     env:
       QUERY: 'twrp'
+      ALLOW_SECOND: 'false'
       FAV_RX: '${S_FAV_ADD_TWRP}'
 - runFlow: ../_lib/nav-favourites.yaml
 - extendedWaitUntil:

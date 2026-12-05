@@ -35,7 +35,9 @@ FRAME_IDS = ["c1", "c2", "c3", "c5", "c6", "c7", "c8"]
 # c6 is not required to show a date by OCR: its tiles stack day, month and weekday in a column and sparse OCR interleaves them with the
 # neighbouring text, so no date can be read from it; the lead reads that frame by eye (runs 47561630188, 47565952717).
 MUST_SHOW_DATES = {"c1", "c3", "c8"}
-EXEMPT_LINE = re.compile(r"(rates?\b.*\bas of|\b(?:at the|con la|selon le|au)\b[^.]*\b(?:rate|tasa|taux)\b|\bas of\b|tarifas|tarifs|taux|actualizad|mis [aà] jour|updated)", re.I)
+# The simulator status bar: the clock is overridden to 9:41 but an iPad still draws the real date beside it ('9:41AM Sat Dec 5'). That is
+# the shoot day, not a date the app shows, and it cannot be overridden on an iPad; it is reported as a note for the store composition.
+EXEMPT_LINE = re.compile(r"(^\W*9:41\s?(?:AM|PM)?\s+[A-Za-z]{3}\s+[A-Za-z]{3}\s+\d{1,2}\b|rates?\b.*\bas of|\b(?:at the|con la|selon le|au)\b[^.]*\b(?:rate|tasa|taux)\b|\bas of\b|tarifas|tarifs|taux|actualizad|mis [aà] jour|updated)", re.I)
 FORBIDDEN_ALL = [(re.compile(r"CA\s?\$"), "CA$"), (re.compile(r"\bCAD\b"), "CAD"), (re.compile(r"please update|update required", re.I), "update page")]
 FORBIDDEN_BY_FRAME = {
     "c7": [(re.compile(r"new from artists you follow", re.I), "Home strip 'New from artists you follow'")],
@@ -278,6 +280,8 @@ def selftest():
     expect(dates("Dec 5")[0] == ["2026-12-05"], "a past month-day stays past (Dec 5 read as 2026-12-05)")
     expect(dates("Dec 5")[0][0] < floor.isoformat(), "past date is below the floor (negative control)")
     expect(dates("Rates as of Dec 5")[1] == 1 and dates("Rates as of Dec 5")[0] == [], "the rate footnote is exempt, not lost")
+    expect(dates("9:41AM Sat Dec 5 all > (2)")[0] == [] and dates("9:41AM Sat Dec 5")[1] == 1, "the iPad status bar date is exempt, not lost")
+    expect(dates("Sat Dec 5 Some Band")[0] == ["2026-12-05"], "an event line with a date but no 9:41 clock is not exempt")
     expect(dates("2027-02-18")[0] == ["2027-02-18"], "ISO date")
     expect(dates("Trip costs estimated in USD at the December 4 rate. Accommodation is")[0] == [], "the 'at the <date> rate' footnote is exempt")
     expect(dates("10\nFEB\nWED")[0] == ["2027-02-10"], "a tile split over lines ('10', 'FEB') is read as 10 Feb")

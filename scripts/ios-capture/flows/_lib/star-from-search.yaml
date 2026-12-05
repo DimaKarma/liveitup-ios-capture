@@ -28,13 +28,21 @@ appId: events.liveitup.app
     commands:
       - tapOn:
           point: '37%,15%'
+# A second row with the same label is a legitimate namesake in the search results (a Melbourne band also named Lakeview, run 47570344385).
+# ALLOW_SECOND=true lets the first row be starred anyway: the result list puts the artist searched for first, and the Favourites screen
+# ('3 favourites - 3 with dates', the three names and their dates) proves the right artist was starred.
 - runFlow:
     when:
       visible: '${FAV_RX}'
+      true: ${ALLOW_SECOND != 'true'}
     commands:
       - assertNotVisible:
           text: '${FAV_RX}'
           index: 1
+- runFlow:
+    when:
+      visible: '${FAV_RX}'
+    commands:
       - tapOn:
           text: '${FAV_RX}'
           index: 0
