@@ -111,15 +111,15 @@ appId: events.liveitup.app
     commands:
       - waitForAnimationToEnd:
           timeout: 2000
-      - takeScreenshot: '${SHOTS}/00-c0-dbg-ipad-0-before'
+      - takeScreenshot: '00-c0-dbg-ipad-0-before'
       - tapOn:
           id: 'day-${PLAN_FROM_DAY}'
           retryTapIfNoChange: false
-      - takeScreenshot: '${SHOTS}/01-c0-dbg-ipad-1-from'
+      - takeScreenshot: '01-c0-dbg-ipad-1-from'
       - tapOn:
           id: 'day-${PLAN_TO_DAY}'
           retryTapIfNoChange: false
-      - takeScreenshot: '${SHOTS}/02-c0-dbg-ipad-2-to'
+      - takeScreenshot: '02-c0-dbg-ipad-2-to'
       - repeat:
           while:
             visible: 'Pick up to.*'
@@ -127,10 +127,10 @@ appId: events.liveitup.app
           commands:
             - longPressOn:
                 id: 'day-${PLAN_FROM_DAY}'
-            - takeScreenshot: '${SHOTS}/03-c0-dbg-ipad-3-long-from'
+            - takeScreenshot: '03-c0-dbg-ipad-3-long-from'
             - longPressOn:
                 id: 'day-${PLAN_TO_DAY}'
-            - takeScreenshot: '${SHOTS}/04-c0-dbg-ipad-4-long-to'
+            - takeScreenshot: '04-c0-dbg-ipad-4-long-to'
 - runFlow:
     when:
       visible:
