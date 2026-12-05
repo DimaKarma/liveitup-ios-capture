@@ -17,6 +17,19 @@ appId: events.liveitup.app
       - tapOn:
           id: dates-chip
           retryTapIfNoChange: false
+# Run 47541920573 (iPhone): the chip tap COMPLETED and the sheet never opened (screenshot: Home, chip still there). One more tap on the
+# chip after the fade has had time to finish, only while the sheet is not open and the chip is still on screen.
+- waitForAnimationToEnd:
+    timeout: 1500
+- runFlow:
+    when:
+      notVisible: '${S_PLAN_SHEET_TITLE}'
+      visible:
+        id: dates-chip
+    commands:
+      - tapOn:
+          id: dates-chip
+          retryTapIfNoChange: false
 # The fallback runs only when the chip tap did not happen: an open sheet covers the chip, so 'chip not visible' alone is also true after
 # a SUCCESSFUL tap (run 47516019025). The sheet title decides first; one condition per level (a 'when' holds one notVisible).
 - runFlow:
