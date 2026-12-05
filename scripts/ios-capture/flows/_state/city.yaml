@@ -12,11 +12,20 @@ appId: events.liveitup.app
 - extendedWaitUntil:
     visible: '${S_NOT_NOW}|${S_NOLOC_ACTION}'
     timeout: 90000
-- runFlow:
-    when:
+# The disclosure fades in: a tap that lands before it is interactive is dropped (run 47517433472 left it on screen after a COMPLETED tap).
+# So: let the animation end, tap, and tap again while the button is still there (at most 4 times).
+- waitForAnimationToEnd:
+    timeout: 3000
+- repeat:
+    while:
       visible: '${S_NOT_NOW}'
+    times: 4
     commands:
-      - tapOn: '${S_NOT_NOW}'
+      - tapOn:
+          text: '${S_NOT_NOW}'
+          retryTapIfNoChange: false
+      - waitForAnimationToEnd:
+          timeout: 3000
 - assertNotVisible: '${S_UPDATE_REQUIRED}'
 # 2. the no-location card on Home -> Settings
 - extendedWaitUntil:
