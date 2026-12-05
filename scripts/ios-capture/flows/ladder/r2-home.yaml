@@ -1,0 +1,5 @@
+# DISCOVER LADDER Rung 2: back to Home (tests 'Back to .+' / 'Go back' / the position fallback on iPhone, the rail on iPad).
+# No screenshot here: run-capture.sh takes a simctl screenshot and a hierarchy dump after every rung.
+appId: events.liveitup.app
+---
+- runFlow: ../_state/home-ready.yaml

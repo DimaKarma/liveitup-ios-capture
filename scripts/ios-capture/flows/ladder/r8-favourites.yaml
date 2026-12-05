@@ -1,0 +1,5 @@
+# DISCOVER LADDER Rung 8 (PRODUCTION EFFECT: the favourites outlook, one artist-events GET per favourite): three stars and the Favourites screen.
+# No screenshot here: run-capture.sh takes a simctl screenshot and a hierarchy dump after every rung.
+appId: events.liveitup.app
+---
+- runFlow: ../_state/favourites.yaml

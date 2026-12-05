@@ -1,0 +1,29 @@
+
+# Star ONE artist from a Home search result row, then clear the search box. Used three times with different env.
+# The star on a result row only writes the local favourite list; the one-time alerts offer is declined with 'Not now'.
+# Namesake check (F10): the star's label must appear on exactly ONE row, so a second row with the same name stops the run (the index 1
+# lookup must find nothing) instead of a star landing on the wrong artist. The Favourites screen then proves the count and the dates.
+# env: QUERY (typed with ONE inputText), FAV_RX (the star's accessibility label for THAT artist),
+#      S_SEARCH_BOX, S_SEARCH_PH, S_SEARCH_CLEAR, S_SEARCHING, S_SEARCHING_STILL, S_PUSH_DECLINE, S_REM_NO
+appId: events.liveitup.app
+---
+- tapOn: '${S_SEARCH_BOX}|${S_SEARCH_PH}'
+- inputText: '${QUERY}'
+- extendedWaitUntil:
+    visible: '${FAV_RX}'
+    timeout: 45000
+- extendedWaitUntil:
+    notVisible: '${S_SEARCHING}|${S_SEARCHING_STILL}'
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertNotVisible:
+    text: '${FAV_RX}'
+    index: 1
+- tapOn:
+    text: '${FAV_RX}'
+    index: 0
+- waitForAnimationToEnd:
+    timeout: 2000
+- runFlow: dismiss-offers.yaml
+- runFlow: clear-search.yaml

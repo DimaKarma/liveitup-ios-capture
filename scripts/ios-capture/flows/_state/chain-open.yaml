@@ -1,0 +1,43 @@
+
+# STATE: the one allowed entry to the store artists' events: deep link to the Lakeview show page, then the artist page through the
+# lineup row. The show page asks /v1/events/<id> and the trip once; the artist page asks /v1/artists/<id>/events once.
+# This chain runs ONCE per run. Ends on the Lakeview ARTIST page with the CAN I MAKE IT? card filled.
+# The iOS 'Open in Live it UP?' dialog is answered and PROVEN gone here, before any recording starts (F10).
+# env: EVENT_ID, ARTIST_NAME, S_NO_FARE, S_NOT_PRICED, S_LINEUP, S_TOTAL_EST, S_CALCULATING
+appId: events.liveitup.app
+---
+- openLink: 'liveitup://e/${EVENT_ID}'
+# The simulator's own language stays English (only the app gets -AppleLanguages), so the system dialog says 'Open'.
+- runFlow:
+    when:
+      visible: 'Open in .Live it UP.*'
+    commands:
+      - tapOn: 'Open'
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertNotVisible: 'Open in .Live it UP.*'
+# show page loaded with its trip total (the total half of the bar only exists with a total)
+- extendedWaitUntil:
+    visible:
+      id: ticket-bar-total
+    timeout: 90000
+- assertNotVisible: '${S_NO_FARE}'
+- assertNotVisible: '${S_NOT_PRICED}'
+# artist page through the lineup row: the row's label starts with the artist name (BackButton-free, EventDetailScreen.tsx lineupRow)
+- scrollUntilVisible:
+    element:
+      text: '${S_LINEUP}'
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    text: '${ARTIST_NAME}.*'
+    below: '${S_LINEUP}'
+    index: 0
+- extendedWaitUntil:
+    visible: '${S_TOTAL_EST}'
+    timeout: 90000
+- extendedWaitUntil:
+    notVisible: '${S_CALCULATING}'
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 3000

@@ -1,0 +1,7 @@
+
+# GROUP 1b (iPad only): the plan is set BEFORE the chain. On iPad the list pane stays visible beside the show page, and the un-planned
+# 'Near you' list starts today, so frames c1-c3 would show dates before the release day (audit F6). With the plan active the list pane
+# shows the plan window, all weeks ahead. No frame is taken here; c8 later only checks the header (PLAN_PRESET=1).
+appId: events.liveitup.app
+---
+- runFlow: _state/plan.yaml

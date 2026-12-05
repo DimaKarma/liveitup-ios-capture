@@ -1,0 +1,7 @@
+
+# GROUP 2, FRAMES MODE (no recording): c1 -> c2 -> c3 in one chain: artist page, trip sheet, saved show. One run of the store-artist chain.
+appId: events.liveitup.app
+---
+- runFlow: c1-lakeview-artist.yaml
+- runFlow: c2-lakeview-total.yaml
+- runFlow: c3-lakeview-saved.yaml

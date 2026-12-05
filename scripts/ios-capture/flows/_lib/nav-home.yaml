@@ -1,0 +1,28 @@
+
+# Back to Home (the Search screen) from wherever the scenario is.
+#  iPad (expanded window): the rail item 'Search'.
+#  iPhone: one step back (_lib/back.yaml: 'Back to .+' / 'Go back' / the one proven position tap) until the Home search box is on screen,
+#  at most 6 times (F2).
+# env: DEVICE, S_RAIL_SEARCH, S_SEARCH_BOX, S_SEARCH_PH, S_BACK_TO, S_GO_BACK
+appId: events.liveitup.app
+---
+- runFlow:
+    when:
+      true: ${DEVICE == 'ipad-13'}
+    commands:
+      - tapOn: '${S_RAIL_SEARCH}'
+- runFlow:
+    when:
+      true: ${DEVICE != 'ipad-13'}
+    commands:
+      - repeat:
+          while:
+            notVisible: '${S_SEARCH_BOX}|${S_SEARCH_PH}'
+          times: 6
+          commands:
+            - runFlow: back.yaml
+            - waitForAnimationToEnd:
+                timeout: 2000
+- extendedWaitUntil:
+    visible: '${S_SEARCH_BOX}|${S_SEARCH_PH}'
+    timeout: 30000

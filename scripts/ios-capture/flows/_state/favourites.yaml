@@ -1,0 +1,36 @@
+
+# STATE: the favourites trio Lakeview, John Scofield, TWRP, starred from Home search result rows (local only), then the Favourites
+# screen is opened and waits for '3 favourites - 3 with dates'. The Favourites screen asks each favourite's upcoming events once
+# (use-favourite-outlook.ts): the SAME three store artists, nobody else. No row, remove button, alert control or chip on it is tapped.
+# The alerts offer after the first star is declined with 'Not now'; alerts are NEVER switched on.
+# F10: the star label must be unique per search (star-from-search.yaml), and the three names must all be on the Favourites screen.
+# Ends on the Favourites screen.
+# env: DEVICE, S_*, S_VIEW_FAVS, S_RAIL_FAVS, S_FAV_STATUS_3
+appId: events.liveitup.app
+---
+- runFlow: ../_lib/nav-home.yaml
+- runFlow: ../_lib/clear-search.yaml
+- runFlow:
+    file: ../_lib/star-from-search.yaml
+    env:
+      QUERY: 'lakeview'
+      FAV_RX: '${S_FAV_ADD_LAKEVIEW}'
+- runFlow:
+    file: ../_lib/star-from-search.yaml
+    env:
+      QUERY: 'john scofield'
+      FAV_RX: '${S_FAV_ADD_SCOFIELD}'
+- runFlow:
+    file: ../_lib/star-from-search.yaml
+    env:
+      QUERY: 'twrp'
+      FAV_RX: '${S_FAV_ADD_TWRP}'
+- runFlow: ../_lib/nav-favourites.yaml
+- extendedWaitUntil:
+    visible: '${S_FAV_STATUS_3}'
+    timeout: 120000
+- assertVisible: '${ARTIST_NAME}.*'
+- assertVisible: 'John Scofield.*'
+- assertVisible: 'TWRP.*'
+- waitForAnimationToEnd:
+    timeout: 3000

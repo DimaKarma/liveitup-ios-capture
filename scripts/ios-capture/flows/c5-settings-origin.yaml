@@ -1,0 +1,14 @@
+
+# FRAME c5 'Start from YOUR city': Settings > Origin & location with Manual City Selection = New York (US).
+# Precondition: the app is on its first launch (nothing done yet). Does the whole of the city state, asserts USD, then shoots.
+# Anchor before the shot: the Selected City line reads '... New York ... (US)' (city.yaml) and the USD option label (assert-usd.yaml).
+# Must NOT be visible: keyboard, CA$, any recent city but New York (fresh install).
+# Output: 05-c5-settings-origin-<lang>.png
+appId: events.liveitup.app
+---
+- runFlow: _state/city.yaml
+- runFlow: _state/assert-usd.yaml
+- runFlow:
+    file: _lib/shot.yaml
+    env:
+      SHOT_NAME: '05-c5-settings-origin-${LANG_CODE}'

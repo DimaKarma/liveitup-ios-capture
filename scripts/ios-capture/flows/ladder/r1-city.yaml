@@ -1,0 +1,6 @@
+# DISCOVER LADDER Rung 1 (no production effect beyond Home reads): city state, USD assert.
+# No screenshot here: run-capture.sh takes a simctl screenshot and a hierarchy dump after every rung.
+appId: events.liveitup.app
+---
+- runFlow: ../_state/city.yaml
+- runFlow: ../_state/assert-usd.yaml

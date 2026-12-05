@@ -1,0 +1,15 @@
+
+# FRAME c1 'Can I make it?': the Lakeview artist page with the CAN I MAKE IT? card filled. Precondition: Home is quiet with the city set.
+# Path: liveitup://e/<EVENT_ID> -> show page -> lineup row 'Lakeview' -> artist page (the only artist-events request of the run).
+# Anchor before the shot: 'Total estimate' with the card out of 'Calculating...'. Must NOT be visible: Price TBA / No fare / Not priced
+# (a thin fare means the run stops, no substitute show), CA$, 'Update required'.
+# Output: 01-c1-lakeview-artist-<lang>.png
+appId: events.liveitup.app
+---
+- runFlow: _state/home-ready.yaml
+- runFlow: _state/chain-open.yaml
+- assertNotVisible: '${S_PRICE_TBA}'
+- runFlow:
+    file: _lib/shot.yaml
+    env:
+      SHOT_NAME: '01-c1-lakeview-artist-${LANG_CODE}'

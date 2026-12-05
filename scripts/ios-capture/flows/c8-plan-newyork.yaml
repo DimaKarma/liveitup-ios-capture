@@ -1,0 +1,39 @@
+
+# FRAME c8 'Your next show STARTS here': Home with Plan New York 12-18 Feb 2027.
+# Precondition: any screen. Does the Dates sheet end to end, except when PLAN_PRESET is 1 (iPad: the plan was set before the chain so the
+# list pane never shows the un-planned 'Near you' dates; the flow then only checks the header).
+# Anchors before the shot: plan header visible, loading line and home-pending gone. Must NOT be visible: any card dated before the plan
+# start, a price at or under $5 and CA$ (OCR pass: data decides, a hit is re-planned with the fallback window, never edited), the
+# 'Recent searches' block (cleared below when it shows), the Home strip 'New from artists you follow' (F10), the keyboard.
+# env: PLAN_PRESET (0 or 1). Output: 08-c8-plan-newyork-<lang>.png
+appId: events.liveitup.app
+---
+- runFlow:
+    when:
+      true: ${PLAN_PRESET != '1'}
+    file: _state/plan.yaml
+- runFlow:
+    when:
+      true: ${PLAN_PRESET == '1'}
+    commands:
+      - runFlow: _lib/nav-home.yaml
+      - extendedWaitUntil:
+          visible: '${S_PLAN_HEADER}'
+          timeout: 30000
+      - extendedWaitUntil:
+          notVisible:
+            id: home-pending
+          timeout: 60000
+- runFlow:
+    when:
+      visible: '${S_RECENT_CLEAR}'
+    commands:
+      - tapOn: '${S_RECENT_CLEAR}'
+      - tapOn: '${S_RECENT_CLEAR_CONFIRM}'
+      - waitForAnimationToEnd:
+          timeout: 3000
+- assertNotVisible: '${S_NEW_FROM_FOLLOWED}'
+- runFlow:
+    file: _lib/shot.yaml
+    env:
+      SHOT_NAME: '08-c8-plan-newyork-${LANG_CODE}'

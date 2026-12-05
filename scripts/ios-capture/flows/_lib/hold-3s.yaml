@@ -1,0 +1,10 @@
+
+# Fixed pause of 3 s. Maestro has no sleep command: wait for an element that is never on screen and ignore the miss.
+# UNVERIFIED that 'optional' is honoured by extendedWaitUntil on cli-2.13.0; the discover ladder proves it (the pause must last 3 s).
+# A hold is real wall time and is what spaces the next visible change in the recording; the hold itself writes no frame (F3).
+appId: events.liveitup.app
+---
+- extendedWaitUntil:
+    visible: 'zz-liveitup-never-on-screen-zz'
+    timeout: 3000
+    optional: true

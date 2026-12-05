@@ -1,0 +1,5 @@
+# DISCOVER LADDER Rung 3: the Dates plan (one places lookup, one plan feed request).
+# No screenshot here: run-capture.sh takes a simctl screenshot and a hierarchy dump after every rung.
+appId: events.liveitup.app
+---
+- runFlow: ../_state/plan.yaml

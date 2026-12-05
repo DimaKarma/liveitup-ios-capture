@@ -1,0 +1,9 @@
+
+# Hides the soft keyboard after typing. run-capture.sh asks the simulator for a hardware keyboard (F9), so the soft keyboard normally
+# never shows; this is the second line of defence. UNVERIFIED on a headless runner: the discover ladder reports whether a keyboard
+# is in the hierarchy after typing, and the OCR pass rejects a frame that still shows one.
+appId: events.liveitup.app
+---
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 2000

@@ -1,0 +1,9 @@
+
+# GROUP 3 (every mode): c8 Plan New York 12-18 Feb, c7 Search 'oliver', c6 Favourites. Order c8, c7, c6 on both devices (F10): the plan must
+# be active before c7 so the iPad right pane shows the plan window, and no favourite may exist before c8 and c7 (the Home strip 'New from
+# artists you follow' appears once one does). c6 is last and ends the run.
+appId: events.liveitup.app
+---
+- runFlow: c8-plan-newyork.yaml
+- runFlow: c7-search-oliver.yaml
+- runFlow: c6-favourites.yaml

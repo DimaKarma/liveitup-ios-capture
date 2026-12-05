@@ -1,0 +1,13 @@
+
+# FRAME c6 'STAR an artist': Favourites with the trio Lakeview, John Scofield, TWRP and '3 favourites'.
+# Precondition: any screen; goes Home first. Runs LAST of the Home frames, because starring makes the Home strip 'New from artists you
+# follow' appear (F10): c8 and c7 are taken before any star exists.
+# Anchor before the shot: '3 favourites - 3 with dates'. Must NOT be visible: an alerts card with Turn on, an OS dialog, a row for any
+# other artist, CA$. Output: 06-c6-favourites-<lang>.png
+appId: events.liveitup.app
+---
+- runFlow: _state/favourites.yaml
+- runFlow:
+    file: _lib/shot.yaml
+    env:
+      SHOT_NAME: '06-c6-favourites-${LANG_CODE}'

@@ -1,0 +1,12 @@
+
+# Opens the trip-total sheet from the sticky bar of the show page: the total half of the bar (testID ticket-bar-total, F1).
+# There is NO text fallback: the bar's label is the whole ticket-stub sentence, and a text guess could land on the other half of the bar
+# (ticket-bar-button = Get tickets). If iOS does not expose the id, the wait fails and the run stops.
+appId: events.liveitup.app
+---
+- extendedWaitUntil:
+    visible:
+      id: ticket-bar-total
+    timeout: 90000
+- tapOn:
+    id: ticket-bar-total

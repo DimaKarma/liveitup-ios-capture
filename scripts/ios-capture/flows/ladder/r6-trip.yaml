@@ -1,0 +1,10 @@
+# DISCOVER LADDER Rung 6: Plan trip, the trip sheet, close.
+# No screenshot here: run-capture.sh takes a simctl screenshot and a hierarchy dump after every rung.
+appId: events.liveitup.app
+---
+- runFlow: ../_lib/tap-plan-trip.yaml
+- runFlow: ../_lib/tap-breakdown.yaml
+- extendedWaitUntil:
+    visible: '${S_WE_DO_NOT_SELL}'
+    timeout: 30000
+- runFlow: ../_lib/close-sheet.yaml

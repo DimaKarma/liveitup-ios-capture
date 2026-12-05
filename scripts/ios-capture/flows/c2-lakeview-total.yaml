@@ -1,0 +1,19 @@
+
+# FRAME c2 'ONE estimate for the trip': the trip-total sheet ('Your trip from New York') open on the Lakeview show page.
+# Precondition: c1's state (the Lakeview artist page). Path: Plan trip -> show page -> total half of the sticky bar (id) -> sheet.
+# Anchor before the shot: the sheet's closing note 'We do not sell any of it; each button opens the seller.' on screen.
+# Must NOT be visible: any tap on Get tickets / Find flights / Find hotel (none is made), CA$. The rate footnote's date is by design on or
+# before the run day and is exempt in the OCR date scan. iPad: the sheet is a centred modal over both panes.
+# Output: 02-c2-lakeview-total-<lang>.png
+appId: events.liveitup.app
+---
+- runFlow: _lib/tap-plan-trip.yaml
+- runFlow: _lib/tap-breakdown.yaml
+- extendedWaitUntil:
+    visible: '${S_WE_DO_NOT_SELL}'
+    timeout: 30000
+- runFlow: _lib/hold-2s.yaml
+- runFlow:
+    file: _lib/shot.yaml
+    env:
+      SHOT_NAME: '02-c2-lakeview-total-${LANG_CODE}'

@@ -1,0 +1,14 @@
+
+# FRAME c7 'Find YOUR artist': the search 'oliver' with artist rows ('N shows'). Taken AFTER c8 so that on iPad the right pane still shows
+# the plan window. One inputText, no result row is opened (no artist page, no recent entry), keyboard hidden before the shot.
+# F10: the Home strip 'New from artists you follow' must not be on screen (no favourite exists yet).
+# env: SEARCH_Q, SEARCH_EXPECT (regex of one row that must be there). Output: 07-c7-search-oliver-<lang>.png
+appId: events.liveitup.app
+---
+- runFlow: _state/search.yaml
+- assertNotVisible: '${S_NEW_FROM_FOLLOWED}'
+- runFlow:
+    file: _lib/shot.yaml
+    env:
+      SHOT_NAME: '07-c7-search-${SEARCH_Q}-${LANG_CODE}'
+- runFlow: _lib/clear-search.yaml

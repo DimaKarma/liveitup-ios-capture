@@ -1,0 +1,13 @@
+
+# FRAME c3 'CHECK off your trip': the show page after 'Save to My shows': 'In My shows', the saved-show date block, 'Your trip checklist'.
+# Precondition: c2's state (the sheet open). Closes the sheet, saves, declines the reminders offer, scrolls the checklist into view.
+# Anchors before the shot: 'In My shows' and 'Your trip checklist' visible. Must NOT be visible: the reminders offer sheet, a calendar
+# permission prompt (never provoked). The checklist reads '1 of 4 done' by design. Output: 03-c3-lakeview-saved-<lang>.png
+appId: events.liveitup.app
+---
+- runFlow: _lib/close-sheet.yaml
+- runFlow: _state/saved-show.yaml
+- runFlow:
+    file: _lib/shot.yaml
+    env:
+      SHOT_NAME: '03-c3-lakeview-saved-${LANG_CODE}'

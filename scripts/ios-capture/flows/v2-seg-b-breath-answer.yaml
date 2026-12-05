@@ -1,0 +1,36 @@
+
+# VIDEO SEGMENT B (storyboard shots 4 Breath, 5 Answer). Footage: the sticky bar with the total resting (no tap), the tap on the total
+# half of the bar, the 'Your trip from New York' sheet held, the sheet closed. Also takes frame c2 while the sheet is still.
+# Precondition: the Lakeview show page (segment A's end). Ends on the show page with the sheet closed.
+# Footage needed: the bar still >= 1.5 s, the sheet still >= 4.2 s. The sheet's Get tickets / Find flights / Find hotel buttons are in the
+# picture and never tapped; no scrolling inside the sheet. The sheet closing is a visible change, so the sheet hold needs no nudge.
+appId: events.liveitup.app
+---
+- startRecording: '${VIDEOS}/seg-b-${LANG_CODE}'
+- runFlow:
+    file: _lib/hold-2s.yaml
+    label: 'MARK b-bar-hold-start'
+- runFlow:
+    file: _lib/tap-breakdown.yaml
+    label: 'MARK b-tap-total'
+- extendedWaitUntil:
+    visible: '${S_WE_DO_NOT_SELL}'
+    timeout: 30000
+- runFlow:
+    file: _lib/hold-2s.yaml
+    label: 'MARK b-sheet-hold-start'
+- runFlow:
+    file: _lib/shot.yaml
+    env:
+      SHOT_NAME: '02-c2-lakeview-total-${LANG_CODE}'
+- runFlow: _lib/hold-3s.yaml
+- runFlow:
+    file: _lib/close-sheet.yaml
+    label: 'MARK b-close-sheet'
+- runFlow:
+    file: _lib/hold-1s.yaml
+    label: 'MARK b-after-close'
+- runFlow:
+    file: _lib/nudge.yaml
+    label: 'MARK b-nudge'
+- stopRecording

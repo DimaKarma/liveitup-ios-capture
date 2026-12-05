@@ -1,0 +1,23 @@
+
+# Closes the trip-total sheet with its Close control (testID trip-sheet-close, label 'Close'). The sheet also holds Get tickets /
+# Find flights / Find hotel buttons: they are never tapped.
+# env: S_CLOSE
+appId: events.liveitup.app
+---
+- runFlow:
+    when:
+      visible:
+        id: trip-sheet-close
+    commands:
+      - tapOn:
+          id: trip-sheet-close
+- runFlow:
+    when:
+      notVisible:
+        id: trip-sheet-close
+    commands:
+      - tapOn:
+          text: '${S_CLOSE}'
+          index: 0
+- waitForAnimationToEnd:
+    timeout: 3000

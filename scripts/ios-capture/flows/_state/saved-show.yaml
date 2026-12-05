@@ -1,0 +1,19 @@
+
+# STATE: Lakeview 18 Feb saved to My shows. Needs the show page on screen (after Plan trip). Declines the trip-reminders offer.
+# Ends with the saved trip card ('In My shows', 'Your trip checklist', '1 of 4 done' by design: the save row asked 'Have tickets?',
+# so the ticket row starts ticked) scrolled into view.
+# env: S_SAVE, S_SAVED, S_CHECKLIST, S_REM_NO, S_PUSH_DECLINE
+appId: events.liveitup.app
+---
+- runFlow: ../_lib/tap-save.yaml
+- runFlow: ../_lib/dismiss-offers.yaml
+- extendedWaitUntil:
+    visible: '${S_SAVED}'
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      text: '${S_CHECKLIST}'
+    direction: DOWN
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 3000

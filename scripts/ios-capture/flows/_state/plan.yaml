@@ -1,0 +1,93 @@
+
+# STATE: the Dates plan New York, PLAN_FROM_DAY .. PLAN_TO_DAY (default 2027-02-12 .. 2027-02-18, seven days = the maximum).
+# One /v1/places lookup for the city text and one plan feed request when 'View shows' is pressed (user-equivalent traffic).
+# Ends on Home with the plan header 'Plan: New York . 12-18 Feb' and the list loaded.
+# env: DEVICE, CITY, PLAN_FROM_DAY, PLAN_TO_DAY, S_DATES, S_PLAN_SHEET_TITLE, S_PLAN_CITY_LABEL, S_NEXT_MONTH, S_PLAN_SHOW,
+#      S_PLAN_HEADER, S_PLAN_LOADING
+appId: events.liveitup.app
+---
+- runFlow: ../_lib/nav-home.yaml
+- runFlow:
+    when:
+      visible:
+        id: dates-chip
+    commands:
+      - tapOn:
+          id: dates-chip
+- runFlow:
+    when:
+      notVisible:
+        id: dates-chip
+    commands:
+      - tapOn:
+          text: '${S_DATES}'
+          index: 0
+- extendedWaitUntil:
+    visible: '${S_PLAN_SHEET_TITLE}'
+    timeout: 30000
+# city: typed once, first suggestion ('New York, <country>') chosen
+- runFlow:
+    when:
+      visible:
+        id: plan-city-input
+    commands:
+      - tapOn:
+          id: plan-city-input
+- runFlow:
+    when:
+      notVisible:
+        id: plan-city-input
+    commands:
+      - tapOn:
+          text: '${S_PLAN_CITY_LABEL}'
+          index: 0
+- inputText: '${CITY}'
+- extendedWaitUntil:
+    visible: '${CITY},.*'
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 2000
+- tapOn:
+    text: '${CITY},.*'
+    index: 0
+- runFlow: ../_lib/hide-keyboard.yaml
+# range: the calendar opens on the current month; page forward until the first day is on screen (at most 14 months)
+- repeat:
+    while:
+      notVisible:
+        id: 'day-${PLAN_FROM_DAY}'
+    times: 14
+    commands:
+      - tapOn: '${S_NEXT_MONTH}'
+- tapOn:
+    id: 'day-${PLAN_FROM_DAY}'
+- tapOn:
+    id: 'day-${PLAN_TO_DAY}'
+- runFlow:
+    when:
+      visible:
+        id: plan-show
+    commands:
+      - tapOn:
+          id: plan-show
+- runFlow:
+    when:
+      notVisible:
+        id: plan-show
+    commands:
+      - tapOn:
+          text: '${S_PLAN_SHOW}'
+          index: 0
+# the plan feed has loaded when the header is there and the loading line and the pending marker are gone
+- extendedWaitUntil:
+    visible: '${S_PLAN_HEADER}'
+    timeout: 120000
+- extendedWaitUntil:
+    notVisible: '${S_PLAN_LOADING}'
+    timeout: 120000
+- extendedWaitUntil:
+    notVisible:
+      id: home-pending
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 3000

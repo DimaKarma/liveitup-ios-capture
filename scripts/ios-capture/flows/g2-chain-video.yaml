@@ -1,0 +1,12 @@
+
+# GROUP 2, VIDEO MODE: the same chain as g2-chain-frames.yaml, but with the three recorded segments; c1, c2 and c3 are taken at the still
+# points INSIDE the segments (one chain, one artist-events request, no second walk). One Maestro invocation = one driver session, so the
+# runner app never shows in a recording. chain-open (and with it the system 'Open in Live it UP?' dialog) is finished BEFORE segment A starts.
+appId: events.liveitup.app
+---
+- runFlow: _state/home-ready.yaml
+- runFlow: _state/chain-open.yaml
+- assertNotVisible: '${S_PRICE_TBA}'
+- runFlow: v1-seg-a-hook-question-show.yaml
+- runFlow: v2-seg-b-breath-answer.yaml
+- runFlow: v3-seg-c-save-end.yaml

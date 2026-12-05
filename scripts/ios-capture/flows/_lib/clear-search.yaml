@@ -1,0 +1,12 @@
+
+# Empties the Home search box with its own clear button when it holds text (local state only, no network).
+# env: S_SEARCH_CLEAR
+appId: events.liveitup.app
+---
+- runFlow:
+    when:
+      visible: '${S_SEARCH_CLEAR}'
+    commands:
+      - tapOn: '${S_SEARCH_CLEAR}'
+      - waitForAnimationToEnd:
+          timeout: 2000

@@ -1,0 +1,20 @@
+
+# STATE GUARD (F5): the Ticket prices block of Settings says 'My currency, USD'. The match is POSITIVE: the a11y label of the option is
+# built with the currency the app detected, so a phone region of CA / FR / ES (CAD, EUR) cannot pass it. Stops the run BEFORE any frame.
+# Scrolls down to the block and back up to the city block.
+# env: S_PRICES_MY_CURRENCY_USD, S_SELECTED_CITY
+appId: events.liveitup.app
+---
+- scrollUntilVisible:
+    element:
+      text: '${S_PRICES_MY_CURRENCY_USD}'
+    direction: DOWN
+    timeout: 30000
+- assertVisible: '${S_PRICES_MY_CURRENCY_USD}'
+- scrollUntilVisible:
+    element:
+      text: '${S_SELECTED_CITY}'
+    direction: UP
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 2000

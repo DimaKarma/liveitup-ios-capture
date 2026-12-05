@@ -1,0 +1,16 @@
+
+# 'Save to My shows' on the show page's trip card (it asks 'Have tickets?'; the saved show stays on this phone only): scrolls the row
+# into view and taps it. The offer sheet that follows is NOT declined here (the caller does it, so a recording can mark the interval).
+# Add to calendar is never tapped (EventKit permission prompt).
+# env: S_SAVE
+appId: events.liveitup.app
+---
+- scrollUntilVisible:
+    element:
+      id: my-shows-save
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: my-shows-save
+- waitForAnimationToEnd:
+    timeout: 3000

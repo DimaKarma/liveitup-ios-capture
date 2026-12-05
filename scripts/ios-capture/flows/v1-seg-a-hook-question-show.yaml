@@ -1,0 +1,40 @@
+
+# VIDEO SEGMENT A (storyboard shots 1 Hook, 2 Question, 3 Show). Footage: the Lakeview artist page held still (the CAN I MAKE IT? card
+# with Total estimate), the tap on Plan trip, the show page held. Also takes frame c1 while the page is still.
+# Precondition: the Lakeview artist page, loaded and quiet (_state/chain-open.yaml). Ends on the show page, sticky bar visible.
+# Recording: Maestro startRecording / stopRecording (wraps simctl io recordVideo --codec=h264), started AFTER the driver is up so the runner
+# app never shows in the footage. Output VIDEOS/seg-a-<lang> (.mov or .mp4: the script probes it).
+# Marks (F3): each 'MARK <name>' label sits on the FIRST command of a phase, so its timestamp is the START of that phase. The editor converts
+# a mark to a file offset with tools/marks_to_offsets.py. The recording only writes a frame when the picture changes, so the segment ends on
+# a visible change (_lib/nudge.yaml, a read-only scroll down and back); the hold before it is rebuilt by constant-frame-rate conversion.
+# Footage needed by the storyboard at rate 1.0: artist page still >= 5.4 s, show page still >= 3.4 s.
+# env: VIDEOS, SHOTS, LANG_CODE, S_* of the called parts
+appId: events.liveitup.app
+---
+- startRecording: '${VIDEOS}/seg-a-${LANG_CODE}'
+- runFlow:
+    file: _lib/hold-1s.yaml
+    label: 'MARK a-hook-start'
+- runFlow:
+    file: _lib/shot.yaml
+    env:
+      SHOT_NAME: '01-c1-lakeview-artist-${LANG_CODE}'
+- runFlow: _lib/hold-2s.yaml
+- runFlow: _lib/hold-3s.yaml
+- runFlow: _lib/hold-1s.yaml
+- runFlow:
+    file: _lib/tap-plan-trip.yaml
+    label: 'MARK a-tap-plan-trip'
+- extendedWaitUntil:
+    visible:
+      id: ticket-bar-total
+    timeout: 90000
+- runFlow:
+    file: _lib/guard-clean.yaml
+    label: 'MARK a-show-hold-start'
+- runFlow: _lib/hold-3s.yaml
+- runFlow: _lib/hold-2s.yaml
+- runFlow:
+    file: _lib/nudge.yaml
+    label: 'MARK a-nudge'
+- stopRecording

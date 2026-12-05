@@ -1,0 +1,29 @@
+
+# ONE step back on iPhone (F2). The back controls are custom (Navigator headerShown false, BackButton.tsx): their accessibility label is
+# 'Back to <destination>' or 'Go back', never the visible 'Back', and on iOS 26 the pilot's text taps on 'Home' and 'Back' reached nothing.
+# Order: the labelled control when it is on screen; only when NEITHER label is there and Home is not showing, the one position tap that
+# the pilot proved (top-left, 8%,10%). Home never gets the position tap, so it cannot hit a Home control.
+# env: S_BACK_TO, S_GO_BACK, S_SEARCH_BOX, S_SEARCH_PH
+appId: events.liveitup.app
+---
+- runFlow:
+    when:
+      visible: '${S_BACK_TO}'
+    commands:
+      - tapOn:
+          text: '${S_BACK_TO}'
+          index: 0
+- runFlow:
+    when:
+      visible: '${S_GO_BACK}'
+      notVisible: '${S_BACK_TO}'
+    commands:
+      - tapOn:
+          text: '${S_GO_BACK}'
+          index: 0
+- runFlow:
+    when:
+      notVisible: '${S_BACK_TO}|${S_GO_BACK}|${S_SEARCH_BOX}|${S_SEARCH_PH}'
+    commands:
+      - tapOn:
+          point: '8%,10%'

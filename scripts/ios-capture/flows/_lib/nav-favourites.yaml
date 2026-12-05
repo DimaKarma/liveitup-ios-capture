@@ -1,0 +1,16 @@
+
+# Open the Favourites screen: top-bar button on iPhone, rail item on iPad. It never taps a favourite row, a star, a remove
+# button or the alerts control (each row opens an artist page = one more /v1/artists/<id>/events call).
+# env: DEVICE, S_VIEW_FAVS, S_RAIL_FAVS
+appId: events.liveitup.app
+---
+- runFlow:
+    when:
+      true: ${DEVICE == 'ipad-13'}
+    commands:
+      - tapOn: '${S_RAIL_FAVS}'
+- runFlow:
+    when:
+      true: ${DEVICE != 'ipad-13'}
+    commands:
+      - tapOn: '${S_VIEW_FAVS}'

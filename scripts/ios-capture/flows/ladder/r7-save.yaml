@@ -1,0 +1,5 @@
+# DISCOVER LADDER Rung 7: Save to My shows, decline the offer, the checklist.
+# No screenshot here: run-capture.sh takes a simctl screenshot and a hierarchy dump after every rung.
+appId: events.liveitup.app
+---
+- runFlow: ../_state/saved-show.yaml

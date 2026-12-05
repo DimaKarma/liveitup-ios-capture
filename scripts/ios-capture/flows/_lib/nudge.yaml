@@ -1,0 +1,19 @@
+
+# A small read-only scroll down and back (F3). simctl recordVideo writes a frame only when the picture changes, so a hold at the end
+# of a segment would leave no frame after the last change and the hold would be lost. The nudge IS that last change: the recording
+# keeps the held picture up to the MARK on the nudge, and the editor trims there (VIDEO.md section 3). Never used inside the trip sheet
+# (a scroll there would bring the booking rows into the picture).
+appId: events.liveitup.app
+---
+- swipe:
+    start: '50%,62%'
+    end: '50%,58%'
+    duration: 500
+- waitForAnimationToEnd:
+    timeout: 1500
+- swipe:
+    start: '50%,58%'
+    end: '50%,62%'
+    duration: 500
+- waitForAnimationToEnd:
+    timeout: 1500

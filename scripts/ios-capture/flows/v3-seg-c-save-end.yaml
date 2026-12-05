@@ -1,0 +1,48 @@
+
+# VIDEO SEGMENT C (storyboard shots 6 Save, 7 End). Footage: the 'Have tickets?' row, the tap on Save to My shows, the saved card
+# ('In My shows', 'Your trip checklist', 1 of 4 done), held. Also takes frame c3.
+# Precondition: the Lakeview show page, sheet closed (segment B's end). Ends on the saved show page.
+# The trip-reminders offer sheet appears right after the save: the flow declines it with 'No thanks' (never 'Turn on reminders'). That
+# sheet says 'notifications' and is NOT footage: the editor cuts from MARK c-save-tap to MARK c-offer-declined (the store gate profile
+# forbids the word inside the live screen span). No Add to calendar step on the simulator.
+# Footage needed: Have tickets? row still >= 1.5 s, saved card still >= 5.9 s (save 2.9 s + end 2.9 s).
+appId: events.liveitup.app
+---
+- startRecording: '${VIDEOS}/seg-c-${LANG_CODE}'
+- runFlow: _lib/hold-1s.yaml
+- scrollUntilVisible:
+    element:
+      id: my-shows-save
+    direction: DOWN
+    timeout: 30000
+- runFlow:
+    file: _lib/hold-2s.yaml
+    label: 'MARK c-save-visible'
+- runFlow:
+    file: _lib/tap-save.yaml
+    label: 'MARK c-save-tap'
+- runFlow:
+    file: _lib/dismiss-offers.yaml
+    label: 'MARK c-offer-declined'
+- extendedWaitUntil:
+    visible: '${S_SAVED}'
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      text: '${S_CHECKLIST}'
+    direction: DOWN
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    file: _lib/hold-3s.yaml
+    label: 'MARK c-saved-hold-start'
+- runFlow:
+    file: _lib/shot.yaml
+    env:
+      SHOT_NAME: '03-c3-lakeview-saved-${LANG_CODE}'
+- runFlow: _lib/hold-3s.yaml
+- runFlow:
+    file: _lib/nudge.yaml
+    label: 'MARK c-nudge'
+- stopRecording

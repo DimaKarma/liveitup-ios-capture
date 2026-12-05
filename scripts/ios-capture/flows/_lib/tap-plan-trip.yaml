@@ -1,0 +1,22 @@
+
+# 'Plan trip' on the CAN I MAKE IT? card: by testID when iOS exposes it, else by the a11y label 'Plan trip and view details'
+# (trip.plan.a11y). It opens the show page. NEVER the 'Get tickets' button next to it.
+# env: S_PLAN_TRIP
+appId: events.liveitup.app
+---
+- runFlow:
+    when:
+      visible:
+        id: plan-trip-button
+    commands:
+      - tapOn:
+          id: plan-trip-button
+          index: 0
+- runFlow:
+    when:
+      notVisible:
+        id: plan-trip-button
+    commands:
+      - tapOn:
+          text: '${S_PLAN_TRIP}'
+          index: 0

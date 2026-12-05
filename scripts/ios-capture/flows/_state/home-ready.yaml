@@ -1,0 +1,13 @@
+
+# Back on Home and quiet: the nearby request has finished (home-pending gone), so no request is cancelled by the next navigation.
+# Home's un-planned 'Near you' list starts today: it is NEVER a store frame (its dates go past within days).
+# env: DEVICE, S_RAIL_SEARCH, S_SEARCH_BOX, S_SEARCH_PH, S_BACK_TO, S_GO_BACK
+appId: events.liveitup.app
+---
+- runFlow: ../_lib/nav-home.yaml
+- extendedWaitUntil:
+    notVisible:
+      id: home-pending
+    timeout: 90000
+- waitForAnimationToEnd:
+    timeout: 3000

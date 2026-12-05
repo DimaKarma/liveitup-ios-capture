@@ -1,0 +1,7 @@
+
+# GROUP 1 (every mode): first launch -> Manual New York (USD asserted) -> frame c5 -> Home quiet.
+# One Maestro invocation. The app was launched once by run-capture.sh with the locale arguments; this group never relaunches it.
+appId: events.liveitup.app
+---
+- runFlow: c5-settings-origin.yaml
+- runFlow: _state/home-ready.yaml

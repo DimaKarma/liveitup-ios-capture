@@ -1,0 +1,48 @@
+
+# STATE PART 1: first run -> location disclosure declined -> Settings -> Manual city -> New York (US). Ends on Settings with the city
+# selected. The app was launched ONCE by run-capture.sh (language from -AppleLanguages, region US so the currency is USD), permission
+# reset so it is undetermined and OUR disclosure appears first. iOS merges the disclosure's title and body into one label, so the anchor
+# is its 'Not now' button (F1, pilot). The no-location button is found by its a11y label (F1).
+# Never taps: 'This Device (Approximate)', 'Allow', 'Use current location', Continue on the disclosure (it asks iOS for location),
+# the Rate / Share / Reset / Delete rows, any link.
+# env: CITY, S_NOT_NOW, S_NOLOC_ACTION, S_UPDATE_REQUIRED, S_MANUAL, S_CITY_PH, S_SELECT_CITY, S_SELECTED_CITY
+appId: events.liveitup.app
+---
+# 1. our disclosure (its Not now button), or the no-location card when it was not shown
+- extendedWaitUntil:
+    visible: '${S_NOT_NOW}|${S_NOLOC_ACTION}'
+    timeout: 90000
+- runFlow:
+    when:
+      visible: '${S_NOT_NOW}'
+    commands:
+      - tapOn: '${S_NOT_NOW}'
+- assertNotVisible: '${S_UPDATE_REQUIRED}'
+# 2. the no-location card on Home -> Settings
+- extendedWaitUntil:
+    visible: '${S_NOLOC_ACTION}'
+    timeout: 60000
+- tapOn: '${S_NOLOC_ACTION}'
+# 3. Settings: manual mode first (the radio's label carries its state: contains match), then the city typed with ONE inputText
+- extendedWaitUntil:
+    visible: '${S_MANUAL}'
+    timeout: 30000
+- tapOn:
+    text: '${S_MANUAL}'
+    index: 0
+- tapOn: '${S_CITY_PH}'
+- inputText: '${CITY}'
+# 4. the rows come from the bundled list at once and are replaced by the Open-Meteo answer ~250 ms later: wait, settle, tap row 1
+- extendedWaitUntil:
+    visible: '${S_SELECT_CITY}.*'
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    text: '${S_SELECT_CITY}.*'
+    index: 0
+# 5. prove it is New York in the US and not a namesake: the Selected City line reads 'New York, NY (US)'
+- extendedWaitUntil:
+    visible: '.*${CITY}.*\(US\).*'
+    timeout: 15000
+- runFlow: ../_lib/hide-keyboard.yaml

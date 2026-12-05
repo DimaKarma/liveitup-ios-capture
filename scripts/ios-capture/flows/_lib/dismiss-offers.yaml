@@ -1,0 +1,23 @@
+
+# Declines every one of OUR sheets that can appear after a favourite or a save. Never accepts one:
+#  - the alerts offer (after the first star): 'Not now' (push.sheet.decline); it asks no OS permission by itself.
+#  - the trip reminders offer (after the first save): 'No thanks' (remindersOffer.no). NEVER 'Turn on reminders'.
+# Both are optional: when neither is on screen nothing happens. iOS merges a sheet's title and body into one label, so the anchors are
+# the buttons' own labels (pilot lesson).
+# env: S_PUSH_DECLINE, S_REM_NO
+appId: events.liveitup.app
+---
+- runFlow:
+    when:
+      visible: '${S_PUSH_DECLINE}'
+    commands:
+      - tapOn: '${S_PUSH_DECLINE}'
+      - waitForAnimationToEnd:
+          timeout: 2000
+- runFlow:
+    when:
+      visible: '${S_REM_NO}'
+    commands:
+      - tapOn: '${S_REM_NO}'
+      - waitForAnimationToEnd:
+          timeout: 2000

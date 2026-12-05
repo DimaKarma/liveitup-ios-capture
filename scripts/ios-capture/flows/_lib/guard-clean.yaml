@@ -1,0 +1,17 @@
+
+# Guards that run before EVERY screenshot and at the start of every video segment. A hit stops the run: the frame is not taken.
+# Pixel-level checks (dates, CAD in images, keyboard, spinner) are the OCR pass afterwards (tools/check_frames.py).
+# env: S_UPDATE_REQUIRED, S_FEE_EN, S_FEE_EN_SHORT, LANG_CODE
+appId: events.liveitup.app
+---
+# The app must not be on the 'Update required' page (UpdatesProvider.tsx).
+- assertNotVisible: '${S_UPDATE_REQUIRED}'
+# No Canadian dollar anywhere on a store frame: 'CA$' or the word CAD.
+- assertNotVisible: '.*(CA\$|\bCAD\b).*'
+# es / fr: the fee line is translated in the catalog; the server's English sentence must not show through.
+- runFlow:
+    when:
+      true: ${LANG_CODE != 'en'}
+    commands:
+      - assertNotVisible: '${S_FEE_EN}'
+      - assertNotVisible: '${S_FEE_EN_SHORT}'
