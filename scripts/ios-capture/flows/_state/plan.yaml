@@ -112,23 +112,25 @@ appId: events.liveitup.app
       - waitForAnimationToEnd:
           timeout: 2000
       - takeScreenshot: '00-c0-dbg-ipad-0-before'
-      # Runs 47530446602 and 47533071999: day taps in February (by id, by point, short and long) changed nothing. The quick-pick pill sets
-      # the range directly (PlanAheadSheet.tsx setSelection) and moves the calendar to its month: it is the iPad way to a range.
+      # Run 47539863934: on the iPad the February day cells ignore every tap (by id, by point, long press), while December cells and the
+      # quick-pick pill respond. The pill sets the range directly and moves the calendar to its month. It also brings the soft keyboard
+      # up over View shows; the keyboard's own 'Hide keyboard' key (hierarchy: accessibility text 'Hide keyboard') takes it away.
       - tapOn:
           text: 'This weekend.*'
           retryTapIfNoChange: false
       - waitForAnimationToEnd:
           timeout: 1500
       - takeScreenshot: '01-c0-dbg-ipad-1-pill'
-      # Control: do day cells respond at all? A tap on a day after a complete range starts a new one, so the hint 'Pick up to.*' returns.
-      - tapOn:
-          id: 'day-2026-12-12'
-          retryTapIfNoChange: false
-      - takeScreenshot: '02-c0-dbg-ipad-2-dec12'
-      - tapOn:
-          id: 'day-2026-12-16'
-          retryTapIfNoChange: false
-      - takeScreenshot: '03-c0-dbg-ipad-3-dec16'
+      - runFlow:
+          when:
+            visible: 'Hide keyboard'
+          commands:
+            - tapOn:
+                text: 'Hide keyboard'
+                retryTapIfNoChange: false
+            - waitForAnimationToEnd:
+                timeout: 1500
+      - takeScreenshot: '02-c0-dbg-ipad-2-keyboard-hidden'
 - runFlow:
     when:
       visible:
