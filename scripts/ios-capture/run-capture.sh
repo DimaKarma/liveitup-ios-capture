@@ -316,6 +316,20 @@ collect_media() {
   done
 }
 
+# commands_files <name>: Maestro 2.13 writes commands.json into its artifacts folder (maestro-out/<name>/<timestamp>/), older builds wrote
+# commands-*.json into --debug-output. The JSON files of both places are listed for marks_to_offsets.py and copied to diagnostics.
+commands_files() {
+  find "$WORK_DIR/maestro-out/$1" "$WORK_DIR/maestro-debug/$1" -type f \( -name 'commands.json' -o -name 'commands-*.json' \) 2> /dev/null | sort
+}
+save_maestro_json() {
+  local name="$1" f rel
+  while IFS= read -r f; do
+    rel="${f#"$WORK_DIR"/}"
+    mkdir -p "$OUT_DIR/diagnostics/maestro-json/$(dirname "$rel")"
+    cp "$f" "$OUT_DIR/diagnostics/maestro-json/$rel"
+  done < <(find "$WORK_DIR/maestro-out/$name" -type f \( -name 'commands.json' -o -name 'manifest.json' \) 2> /dev/null)
+}
+
 check_sizes() {
   python3 -I "$TOOLS/check_frames.py" --dir "$1" --device "$IN_DEVICE" --lang "$IN_LANG" --out "$WORK_DIR/sizes-$2.json" --sizes-only
 }
@@ -410,7 +424,8 @@ case "$IN_FLOW" in
         if run_flow "ladder-probe" "$SCRIPT_DIR/flows/ladder/rp-record-probe.yaml"; then
           collect_media "ladder-probe"
           ls -l "$VIDEOS_DIR" >> "$LADDER_DIR/report.txt" 2>&1 || true
-          if python3 -I "$TOOLS/marks_to_offsets.py" "$WORK_DIR"/maestro-debug/ladder-probe/commands-*.json --out "$LADDER_DIR/probe-offsets.json" >> "$LADDER_DIR/report.txt" 2>&1; then
+          save_maestro_json ladder-probe
+          if python3 -I "$TOOLS/marks_to_offsets.py" $(commands_files ladder-probe) --out "$LADDER_DIR/probe-offsets.json" >> "$LADDER_DIR/report.txt" 2>&1; then
             log "recording probe: offsets written"
           else
             log "recording probe: marks_to_offsets.py failed (see ladder/report.txt): the commands-file shape differs"
@@ -461,7 +476,8 @@ case "$IN_FLOW" in
         [ -n "$found" ] && [ -s "$found" ] || die "recording seg-$seg-$IN_LANG is missing or empty in videos/"
         log "recording $(basename "$found"): $(stat -f%z "$found") bytes"
       done
-      python3 -I "$TOOLS/marks_to_offsets.py" "$WORK_DIR"/maestro-debug/g2-chain-video/commands-*.json --out "$VIDEOS_DIR/offsets.json" \
+      save_maestro_json g2-chain-video
+      python3 -I "$TOOLS/marks_to_offsets.py" $(commands_files g2-chain-video) --out "$VIDEOS_DIR/offsets.json" \
         || die "marks_to_offsets.py failed: the MARK labels did not reach the commands log in the expected shape"
     fi
     # The OCR, date and text pass over every frame (audit F6, F7, F10). A job that cannot run it is red: absence of a complaint is not a pass.

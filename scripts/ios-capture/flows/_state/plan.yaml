@@ -61,6 +61,18 @@ appId: events.liveitup.app
     text: '${CITY},.*'
     index: 0
 - runFlow: ../_lib/hide-keyboard.yaml
+# iPad (hardware keyboard): no soft keyboard exists to hide, so the city input keeps focus and React Native swallows the next tap outside it
+# (the calendar day), run 47522266160. A tap on the sheet title takes that tap instead; it is a plain text, so it does nothing else.
+- runFlow:
+    when:
+      true: ${DEVICE == 'ipad-13'}
+    commands:
+      - tapOn:
+          text: '${S_PLAN_SHEET_TITLE}'
+          index: 0
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 1000
 # range: the calendar opens on the current month; page forward until the first day is on screen (at most 14 months)
 - repeat:
     while:
@@ -73,6 +85,18 @@ appId: events.liveitup.app
     id: 'day-${PLAN_FROM_DAY}'
 - tapOn:
     id: 'day-${PLAN_TO_DAY}'
+# the range is set when 'View shows' is enabled; if a day tap was swallowed, pick the range again (at most twice)
+- repeat:
+    while:
+      notVisible:
+        id: plan-show
+        enabled: true
+    times: 2
+    commands:
+      - tapOn:
+          id: 'day-${PLAN_FROM_DAY}'
+      - tapOn:
+          id: 'day-${PLAN_TO_DAY}'
 - runFlow:
     when:
       visible:
