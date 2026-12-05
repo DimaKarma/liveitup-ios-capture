@@ -125,6 +125,35 @@ appId: events.liveitup.app
       - waitForAnimationToEnd:
           timeout: 2000
       - takeScreenshot: '00-c0-dbg-ipad-0-before'
+      # Evidence only (every tap optional): do cells ignore taps only after paging forward? February, then January, then December,
+      # one day tapped and photographed in each. The pill below sets the real range afterwards.
+      - tapOn:
+          id: 'day-${PLAN_FROM_DAY}'
+          retryTapIfNoChange: false
+          optional: true
+      - takeScreenshot: '01-c0-dbg-ipad-1-feb-tap'
+      - tapOn:
+          text: 'Previous month'
+          retryTapIfNoChange: false
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 1000
+      - tapOn:
+          id: 'day-2027-01-15'
+          retryTapIfNoChange: false
+          optional: true
+      - takeScreenshot: '02-c0-dbg-ipad-2-jan-tap'
+      - tapOn:
+          text: 'Previous month'
+          retryTapIfNoChange: false
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 1000
+      - tapOn:
+          id: 'day-2026-12-12'
+          retryTapIfNoChange: false
+          optional: true
+      - takeScreenshot: '03-c0-dbg-ipad-3-dec-after-paging'
       # Run 47539863934: on the iPad the February day cells ignore every tap (by id, by point, long press), while December cells and the
       # quick-pick pill respond. The pill sets the range directly and moves the calendar to its month. It also brings the soft keyboard
       # up over View shows; the keyboard's own 'Hide keyboard' key (hierarchy: accessibility text 'Hide keyboard') takes it away.
@@ -133,7 +162,7 @@ appId: events.liveitup.app
           retryTapIfNoChange: false
       - waitForAnimationToEnd:
           timeout: 1500
-      - takeScreenshot: '01-c0-dbg-ipad-1-pill'
+      - takeScreenshot: '04-c0-dbg-ipad-4-pill'
       - runFlow:
           when:
             visible: 'Hide keyboard'
@@ -143,7 +172,7 @@ appId: events.liveitup.app
                 retryTapIfNoChange: false
             - waitForAnimationToEnd:
                 timeout: 1500
-      - takeScreenshot: '02-c0-dbg-ipad-2-keyboard-hidden'
+      - takeScreenshot: '05-c0-dbg-ipad-5-keyboard-hidden'
 - runFlow:
     when:
       visible:
