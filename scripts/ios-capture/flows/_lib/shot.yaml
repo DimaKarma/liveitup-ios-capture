@@ -2,10 +2,10 @@
 # One screenshot: guards, settle, take. Native pixels (iPhone 17 Pro Max 1320x2868, iPad Pro 13-inch 2064x2752 portrait); the runner
 # script asserts the PNG size after every group (F7).
 # env: SHOTS (absolute folder, created by run-capture.sh), SHOT_NAME (file name without .png), plus guard-clean.yaml's env.
-# UNVERIFIED: that takeScreenshot writes to an absolute path; the script then looks for the PNG in the test output folder and moves it.
+# Maestro 2.13 rejects an absolute takeScreenshot path (run 47557478941): the name is relative and run-capture.sh collect_media moves the PNG into SHOTS.
 appId: events.liveitup.app
 ---
 - runFlow: guard-clean.yaml
 - waitForAnimationToEnd:
     timeout: 3000
-- takeScreenshot: '${SHOTS}/${SHOT_NAME}'
+- takeScreenshot: '${SHOT_NAME}'

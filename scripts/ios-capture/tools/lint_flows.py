@@ -154,7 +154,8 @@ def walk(path, rel, cmds, en, names, state):
                 # Maestro 2.13 rejects an absolute takeScreenshot path (outside its own output folder): the iPad plan debug shots use a
                 # plain relative name, which run-capture.sh collect_media moves into shots/ / the ladder folder.
                 dbg = rel == os.path.join("_state", "plan.yaml") and re.fullmatch(r"0[0-9]-c0-dbg-ipad-[a-z0-9-]+", str(target)) is not None
-                if not pilot and not dbg and not str(target).startswith("${SHOTS}/"):
+                shot_lib = rel == os.path.join("_lib", "shot.yaml") and str(target) == "${SHOT_NAME}"
+                if not pilot and not dbg and not shot_lib and not str(target).startswith("${SHOTS}/"):
                     fail(path, "takeScreenshot must write under ${SHOTS}/: %r" % target)
             elif name == "startRecording":
                 state["rec_start"] += 1
