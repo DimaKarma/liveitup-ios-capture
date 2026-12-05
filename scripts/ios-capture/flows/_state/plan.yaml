@@ -12,8 +12,11 @@ appId: events.liveitup.app
       visible:
         id: dates-chip
     commands:
+      # No retry on 'no change': the sheet is a fading Modal, the first hierarchy compare can still see Home, and the automatic second tap
+      # (same point) would land on the sheet backdrop and close the sheet again.
       - tapOn:
           id: dates-chip
+          retryTapIfNoChange: false
 - runFlow:
     when:
       notVisible:
@@ -22,6 +25,7 @@ appId: events.liveitup.app
       - tapOn:
           text: '${S_DATES}'
           index: 0
+          retryTapIfNoChange: false
 - extendedWaitUntil:
     visible: '${S_PLAN_SHEET_TITLE}'
     timeout: 30000
