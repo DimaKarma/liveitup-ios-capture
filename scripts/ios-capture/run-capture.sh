@@ -467,6 +467,8 @@ case "$IN_FLOW" in
       printf '%s\t%s\t%s\t%s\n' "$g" "$g_start" "$(now_utc)" "$rc" >> "$OUT_DIR/groups.tsv"
       collect_media "$g"
       if [ "$rc" != "0" ]; then
+        # The app is still on the screen where the group stopped: keep its hierarchy (one read-only call, no tap).
+        maestro "${MAESTRO_COMMON[@]}" hierarchy > "$OUT_DIR/diagnostics/hierarchy-fail-$g.json" 2> /dev/null || true
         [ -n "$FAIL_REASON" ] || FAIL_REASON="maestro group $g failed (exit $rc)"
         exit 1
       fi

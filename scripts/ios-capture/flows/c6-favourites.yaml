@@ -7,6 +7,10 @@
 appId: events.liveitup.app
 ---
 - runFlow: _state/favourites.yaml
+# The Favourites screen offers alerts once (run 47561630188 showed the card with Turn on): decline it with Not now, then settle.
+- runFlow: _lib/dismiss-offers.yaml
+- waitForAnimationToEnd:
+    timeout: 3000
 - runFlow:
     file: _lib/shot.yaml
     env:

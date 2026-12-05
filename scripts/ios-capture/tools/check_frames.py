@@ -33,7 +33,7 @@ SIZES = {"iphone-69": (1320, 2868), "ipad-13": (2064, 2752)}
 STORE_TARGETS = {"iphone-69": (1290, 2796), "ipad-13": (2048, 2732)}
 FRAME_IDS = ["c1", "c2", "c3", "c5", "c6", "c7", "c8"]
 MUST_SHOW_DATES = {"c1", "c3", "c6", "c8"}
-EXEMPT_LINE = re.compile(r"(rates?\b.*\bas of|\bas of\b|tarifas|tarifs|taux|actualizad|mis [aà] jour|updated)", re.I)
+EXEMPT_LINE = re.compile(r"(rates?\b.*\bas of|\b(?:at the|con la|selon le|au)\b[^.]*\b(?:rate|tasa|taux)\b|\bas of\b|tarifas|tarifs|taux|actualizad|mis [aà] jour|updated)", re.I)
 FORBIDDEN_ALL = [(re.compile(r"CA\s?\$"), "CA$"), (re.compile(r"\bCAD\b"), "CAD"), (re.compile(r"please update|update required", re.I), "update page")]
 FORBIDDEN_BY_FRAME = {
     "c7": [(re.compile(r"new from artists you follow", re.I), "Home strip 'New from artists you follow'")],
@@ -118,7 +118,10 @@ def resolve(day, month, year, shoot):
 def scan_dates(text, shoot):
     """-> list of (line, matched text, date) for every date in the OCR text, exempt lines left out (returned separately)."""
     found, exempt = [], []
-    for line in text.splitlines():
+    # Sparse OCR (psm 11) puts a calendar tile's day, month and weekday on separate lines ('10', 'FEB', 'WED'): every line is read alone and
+    # also joined with the next non-empty line, so such a date is found. Extra joined candidates can only add dates, never hide one.
+    rows = [ln for ln in text.splitlines() if ln.strip()]
+    for line in rows + [a + " " + b for a, b in zip(rows, rows[1:])]:
         flat = plain(line)
         spans = []
         hits = []
@@ -274,6 +277,8 @@ def selftest():
     expect(dates("Dec 5")[0][0] < floor.isoformat(), "past date is below the floor (negative control)")
     expect(dates("Rates as of Dec 5")[1] == 1 and dates("Rates as of Dec 5")[0] == [], "the rate footnote is exempt, not lost")
     expect(dates("2027-02-18")[0] == ["2027-02-18"], "ISO date")
+    expect(dates("Trip costs estimated in USD at the December 4 rate. Accommodation is")[0] == [], "the 'at the <date> rate' footnote is exempt")
+    expect(dates("10\nFEB\nWED")[0] == ["2027-02-10"], "a tile split over lines ('10', 'FEB') is read as 10 Feb")
     expect(dates("nothing here")[0] == [], "no date in plain text")
     p, _n, d = check_text("c8", "PLAN: NEW YORK · 12-18 Feb\nNew from artists you follow", shoot, floor)
     expect(any("Home strip" in x for x in p), "c8 flags the Home strip")
