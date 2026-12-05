@@ -34,7 +34,7 @@ every selector is unverified until the ladder has run (`docs/OPEN.md`).
 2. Check the repository's visibility and billing (`docs/MATRIX.md` section 3).
 3. Discover first, no production effect:
 
-   `gh workflow run ios-sim-capture.yml -f artifact_url=<url> -f artifact_sha256=<sha> -f expect_version=1.5.2 -f device=iphone-69 -f lang=en -f flow=discover-ladder -f ladder_max=4 -f allow_effects=false`
+   `gh workflow run ios-sim-capture.yml -f artifact_sha256=<sha> -f expect_version=1.5.2 -f device=iphone-69 -f lang=en -f flow=discover-ladder -f ladder_max=4 -f allow_effects=false`
 
 4. Before any run with effects: read the SELECTs in `sql/` against production, edit `SHOOT_DAY` (today, UTC) and `RELEASE_DAY` in `facts.env`, commit, then dispatch with `allow_effects=true`.
 5. `gh run watch --exit-status`, `gh run download <id> -D <folder>`, hash every file against `SHA256SUMS`.

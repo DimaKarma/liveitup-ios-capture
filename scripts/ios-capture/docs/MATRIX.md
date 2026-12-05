@@ -30,7 +30,7 @@ visibility and the billing page and record which is true; if it is private, coun
 
 | Input | Values |
 |---|---|
-| `artifact_url`, `artifact_sha256`, `expect_version` | the simulator build artifact, its SHA-256 and version |
+| `artifact_sha256`, `expect_version` | the SHA-256 and version of the simulator build; its URL is the repository secret `IOS_SIM_ARTIFACT_URL`, never an input, so it stays out of public logs |
 | `device` | `iphone-69`, `ipad-13` |
 | `lang` | `en`, `es`, `fr` |
 | `flow` | `discover`, `discover-ladder`, `00-pilot-city-home`, `full-frames`, `full-video` |

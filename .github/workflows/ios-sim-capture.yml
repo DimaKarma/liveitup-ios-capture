@@ -6,10 +6,6 @@ name: ios-sim-capture
 on:
   workflow_dispatch:
     inputs:
-      artifact_url:
-        description: 'EAS simulator build artifact (https://expo.dev/artifacts/eas/<name>.tar.gz)'
-        required: true
-        type: string
       artifact_sha256:
         description: 'SHA-256 of the artifact (64 hex characters)'
         required: true
@@ -127,7 +123,8 @@ jobs:
         # Inputs reach the script only through env, never through ${{ }} inside the script text.
         # The script stops itself after DEADLINE_SECS (default 2100 s), five minutes before this job's own timeout, so the upload below runs.
         env:
-          IN_ARTIFACT_URL: ${{ inputs.artifact_url }}
+          # The build URL is a repository secret so it never shows in a public run log (GitHub masks secrets).
+          IN_ARTIFACT_URL: ${{ secrets.IOS_SIM_ARTIFACT_URL }}
           IN_ARTIFACT_SHA256: ${{ inputs.artifact_sha256 }}
           IN_EXPECT_VERSION: ${{ inputs.expect_version }}
           IN_DEVICE: ${{ inputs.device }}

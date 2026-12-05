@@ -126,7 +126,7 @@ write_manifest() {
 log "validating inputs"
 URL="${IN_ARTIFACT_URL:-}"
 SHA="${IN_ARTIFACT_SHA256:-}"
-[[ "$URL" =~ ^https://expo\.dev/artifacts/eas/[A-Za-z0-9._-]+\.tar\.gz$ ]] || die "artifact_url does not match https://expo.dev/artifacts/eas/<name>.tar.gz"
+[[ "$URL" =~ ^https://expo\.dev/artifacts/eas/[A-Za-z0-9._-]+\.tar\.gz$ ]] || die "secret IOS_SIM_ARTIFACT_URL is missing or does not match https://expo.dev/artifacts/eas/<name>.tar.gz"
 [[ "$SHA" =~ ^[0-9a-f]{64}$ ]] || die "artifact_sha256 must be 64 lowercase hex characters"
 [[ "${IN_EXPECT_VERSION:-}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "expect_version must look like 1.5.2"
 case "${IN_DEVICE:-}" in iphone-69 | ipad-13) ;; *) die "device not in allowlist: iphone-69 ipad-13" ;; esac
