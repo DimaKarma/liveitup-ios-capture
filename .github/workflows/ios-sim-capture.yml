@@ -124,7 +124,7 @@ jobs:
         # The script stops itself after DEADLINE_SECS (default 2100 s), five minutes before this job's own timeout, so the upload below runs.
         env:
           # The build URL is a repository secret so it never shows in a public run log (GitHub masks secrets).
-          IN_ARTIFACT_URL: ${{ secrets.IOS_SIM_ARTIFACT_URL }}
+          IN_ARTIFACT_URL: ${{ secrets.IOS_SIM_ARTIFACT_URL_PROOF }}
           IN_ARTIFACT_SHA256: ${{ inputs.artifact_sha256 }}
           IN_EXPECT_VERSION: ${{ inputs.expect_version }}
           IN_DEVICE: ${{ inputs.device }}

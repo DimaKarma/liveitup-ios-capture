@@ -1,0 +1,18 @@
+# Evidence only (card c1185, iPad): type one lowercase query into the Home search box and photograph what the list and its status words show
+# after the results have settled. No assertion, no row is opened, no star is tapped. The caller starts on Home (rung 4 state).
+# env: QUERY (typed with ONE inputText), SHOT_NAME (relative PNG name, [0-9][0-9]-c[0-9]-*), DEVICE,
+#      S_SEARCH_BOX, S_SEARCH_PH, S_SEARCH_CLEAR, S_SEARCHING, S_SEARCHING_STILL
+appId: events.liveitup.app
+---
+- runFlow: clear-search.yaml
+- tapOn: '${S_SEARCH_BOX}|${S_SEARCH_PH}'
+- inputText: '${QUERY}'
+- runFlow: hold-3s.yaml
+- extendedWaitUntil:
+    notVisible: '${S_SEARCHING}|${S_SEARCHING_STILL}'
+    timeout: 30000
+    optional: true
+- runFlow: hold-3s.yaml
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: '${SHOT_NAME}'

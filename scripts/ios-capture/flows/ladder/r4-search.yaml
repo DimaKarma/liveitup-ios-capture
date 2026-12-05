@@ -3,3 +3,19 @@
 appId: events.liveitup.app
 ---
 - runFlow: ../_state/search.yaml
+# Card c1185, iPad only, evidence only (no assertion): the same search box with 'twrp' and then 'cg5' (lowercase), one screenshot each,
+# so the list and any status words can be read. No row is opened.
+- runFlow:
+    when:
+      true: ${DEVICE == 'ipad-13'}
+    commands:
+      - runFlow:
+          file: ../_lib/search-evidence.yaml
+          env:
+            QUERY: 'twrp'
+            SHOT_NAME: '08-c1185-ipad-search-twrp'
+      - runFlow:
+          file: ../_lib/search-evidence.yaml
+          env:
+            QUERY: 'cg5'
+            SHOT_NAME: '09-c1185-ipad-search-cg5'

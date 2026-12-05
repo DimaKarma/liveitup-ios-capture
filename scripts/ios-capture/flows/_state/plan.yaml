@@ -95,8 +95,6 @@ appId: events.liveitup.app
     commands:
       - tapOn: '${S_NEXT_MONTH}'
 - runFlow:
-    when:
-      true: ${DEVICE != 'ipad-13'}
     commands:
       - tapOn:
           id: 'day-${PLAN_FROM_DAY}'
@@ -114,65 +112,17 @@ appId: events.liveitup.app
                 id: 'day-${PLAN_FROM_DAY}'
             - tapOn:
                 id: 'day-${PLAN_TO_DAY}'
-# iPad day pick (debug rung 3, runs 47525427113 and 47522266160: four COMPLETED day taps selected nothing). Maestro retries a tap whose
-# hierarchy did not change, which on this calendar can turn one tap into two (start, then end on the same day); retryTapIfNoChange is
-# off here. The range is complete when the hint 'Pick up to 7 days.' (English, ladder runs) is replaced by the range text; the
-# 'enabled' attribute is not trusted on iOS. Screenshots NN-cN-* are collected into shots/ by run-capture.sh.
+# Proof for ipad-calendar-1205: the iPad now takes the same day taps as the iPhone (block above). The range text replaces the hint only
+# when both February taps were taken. Evidence block, iPad only.
 - runFlow:
     when:
       true: ${DEVICE == 'ipad-13'}
     commands:
       - waitForAnimationToEnd:
-          timeout: 2000
-      - takeScreenshot: '00-c0-dbg-ipad-0-before'
-      # Evidence only (every tap optional): do cells ignore taps only after paging forward? February, then January, then December,
-      # one day tapped and photographed in each. The pill below sets the real range afterwards.
-      - tapOn:
-          id: 'day-${PLAN_FROM_DAY}'
-          retryTapIfNoChange: false
-          optional: true
-      - takeScreenshot: '01-c0-dbg-ipad-1-feb-tap'
-      - tapOn:
-          text: 'Previous month'
-          retryTapIfNoChange: false
-          optional: true
-      - waitForAnimationToEnd:
-          timeout: 1000
-      - tapOn:
-          id: 'day-2027-01-15'
-          retryTapIfNoChange: false
-          optional: true
-      - takeScreenshot: '02-c0-dbg-ipad-2-jan-tap'
-      - tapOn:
-          text: 'Previous month'
-          retryTapIfNoChange: false
-          optional: true
-      - waitForAnimationToEnd:
-          timeout: 1000
-      - tapOn:
-          id: 'day-2026-12-12'
-          retryTapIfNoChange: false
-          optional: true
-      - takeScreenshot: '03-c0-dbg-ipad-3-dec-after-paging'
-      # Run 47539863934: on the iPad the February day cells ignore every tap (by id, by point, long press), while December cells and the
-      # quick-pick pill respond. The pill sets the range directly and moves the calendar to its month. It also brings the soft keyboard
-      # up over View shows; the keyboard's own 'Hide keyboard' key (hierarchy: accessibility text 'Hide keyboard') takes it away.
-      - tapOn:
-          text: 'This weekend.*'
-          retryTapIfNoChange: false
-      - waitForAnimationToEnd:
           timeout: 1500
-      - takeScreenshot: '04-c0-dbg-ipad-4-pill'
-      - runFlow:
-          when:
-            visible: 'Hide keyboard'
-          commands:
-            - tapOn:
-                text: 'Hide keyboard'
-                retryTapIfNoChange: false
-            - waitForAnimationToEnd:
-                timeout: 1500
-      - takeScreenshot: '05-c0-dbg-ipad-5-keyboard-hidden'
+      - takeScreenshot: '00-c0-dbg-ipad-1-feb-range'
+      - assertVisible: '12-18 Feb'
+      - assertVisible: 'February 2027'
 - runFlow:
     when:
       visible:

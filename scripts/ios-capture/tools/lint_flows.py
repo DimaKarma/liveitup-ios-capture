@@ -37,7 +37,7 @@ ALLOWED_TAP_ID = {
     "dates-chip", "day-${PLAN_FROM_DAY}", "day-${PLAN_TO_DAY}", "day-2026-12-12", "day-2026-12-16", "day-2027-01-15",
 }
 ALLOWED_INPUT = {"${CITY}", "${QUERY}", "${SEARCH_Q}"}
-ALLOWED_QUERY_VALUES = {"lakeview", "john scofield", "twrp"}
+ALLOWED_QUERY_VALUES = {"lakeview", "john scofield", "twrp", "cg5"}
 FORBIDDEN_COMMANDS = {
     "launchApp", "clearState", "stopApp", "killApp", "clearKeychain", "setLocation", "travel", "pressKey", "copyTextFrom",
     "pasteText", "runScript", "evalScript", "doubleTapOn", "longPressOn", "setAirplaneMode", "toggleAirplaneMode",
@@ -154,7 +154,7 @@ def walk(path, rel, cmds, en, names, state):
                 # Maestro 2.13 rejects an absolute takeScreenshot path (outside its own output folder): the iPad plan debug shots use a
                 # plain relative name, which run-capture.sh collect_media moves into shots/ / the ladder folder.
                 dbg = rel == os.path.join("_state", "plan.yaml") and re.fullmatch(r"0[0-9]-c0-dbg-ipad-[a-z0-9-]+", str(target)) is not None
-                shot_lib = rel == os.path.join("_lib", "shot.yaml") and str(target) == "${SHOT_NAME}"
+                shot_lib = rel in (os.path.join("_lib", "shot.yaml"), os.path.join("_lib", "search-evidence.yaml")) and str(target) == "${SHOT_NAME}"
                 if not pilot and not dbg and not shot_lib and not str(target).startswith("${SHOTS}/"):
                     fail(path, "takeScreenshot must write under ${SHOTS}/: %r" % target)
             elif name == "startRecording":
