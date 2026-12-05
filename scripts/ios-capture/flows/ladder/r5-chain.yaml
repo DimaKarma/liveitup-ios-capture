@@ -1,5 +1,7 @@
-# DISCOVER LADDER Rung 5 (PRODUCTION EFFECT: one GET /v1/artists/<Lakeview>/events): the deep link and the artist page.
+# DISCOVER LADDER Rung 5 (PRODUCTION EFFECT: one GET /v1/artists/<Lakeview>/events): hides the keyboard, clears the search, then the deep link and the artist page.
 # No screenshot here: run-capture.sh takes a simctl screenshot and a hierarchy dump after every rung.
 appId: events.liveitup.app
 ---
+- runFlow: ../_lib/hide-keyboard.yaml
+- runFlow: ../_lib/clear-search.yaml
 - runFlow: ../_state/chain-open.yaml

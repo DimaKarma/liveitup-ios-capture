@@ -1,5 +1,6 @@
 
-# STATE: the search 'oliver' typed once on Home, results visible, keyboard hidden. No result row is opened (no artist page, no recent entry).
+# STATE: the search 'oliver' typed once on Home, results visible; the keyboard is NOT hidden here (the caller hides it, so the ladder can read
+# whether a soft keyboard came up). No result row is opened (no artist page, no recent entry).
 # env: DEVICE, SEARCH_Q, SEARCH_EXPECT, S_SEARCH_BOX, S_SEARCH_PH, S_SEARCHING, S_SEARCHING_STILL
 appId: events.liveitup.app
 ---
@@ -13,4 +14,3 @@ appId: events.liveitup.app
 - extendedWaitUntil:
     notVisible: '${S_SEARCHING}|${S_SEARCHING_STILL}'
     timeout: 30000
-- runFlow: ../_lib/hide-keyboard.yaml

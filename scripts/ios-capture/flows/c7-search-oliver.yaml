@@ -6,6 +6,7 @@
 appId: events.liveitup.app
 ---
 - runFlow: _state/search.yaml
+- runFlow: _lib/hide-keyboard.yaml
 - assertNotVisible: '${S_NEW_FROM_FOLLOWED}'
 - runFlow:
     file: _lib/shot.yaml

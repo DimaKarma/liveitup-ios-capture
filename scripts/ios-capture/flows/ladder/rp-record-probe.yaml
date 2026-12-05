@@ -1,0 +1,14 @@
+# DISCOVER LADDER probe (no production effect, runs after rung 2): does Maestro startRecording work on this simulator, where does the file land,
+# and does the commands log carry the MARK labels that tools/marks_to_offsets.py reads? A still screen writes no frame (pilot), so the
+# probe ends on the nudge, a visible change. Home must be on screen (rung 2).
+appId: events.liveitup.app
+---
+- startRecording: '${VIDEOS}/probe'
+- runFlow:
+    file: ../_lib/hold-2s.yaml
+    label: 'MARK a-probe-start'
+- runFlow:
+    file: ../_lib/nudge.yaml
+    label: 'MARK a-probe-nudge'
+- runFlow: ../_lib/hold-1s.yaml
+- stopRecording
