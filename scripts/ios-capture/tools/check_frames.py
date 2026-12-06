@@ -44,8 +44,8 @@ FORBIDDEN_BY_FRAME = {
     "c8": [(re.compile(r"new from artists you follow", re.I), "Home strip 'New from artists you follow'")],
 }
 EXPECTED_BY_FRAME = {
-    "c1": [(re.compile(r"[$S]\s?[0-9][0-9,]{1,}"), "a dollar amount")],
-    "c2": [(re.compile(r"[$S]\s?[0-9][0-9,]{1,}"), "a dollar amount")],
+    "c1": [(re.compile(r"(?:[$S]\s?[0-9][0-9,]{1,}|[0-9]{2,}[,.][0-9]{2}\s?(?:US\s?[$S]|[$S]\s?US|[$S]))"), "a dollar amount")],
+    "c2": [(re.compile(r"(?:[$S]\s?[0-9][0-9,]{1,}|[0-9]{2,}[,.][0-9]{2}\s?(?:US\s?[$S]|[$S]\s?US|[$S]))"), "a dollar amount")],
     "c5": [(re.compile(r"USD"), "USD"), (re.compile(r"new york", re.I), "New York")],
     "c6": [(re.compile(r"lakeview", re.I), "Lakeview"), (re.compile(r"scofield", re.I), "John Scofield"), (re.compile(r"twrp", re.I), "TWRP")],
     "c7": [(re.compile(r"oliver", re.I), "the search text")],
@@ -282,6 +282,10 @@ def selftest():
     expect(dates("Rates as of Dec 5")[1] == 1 and dates("Rates as of Dec 5")[0] == [], "the rate footnote is exempt, not lost")
     expect(dates("9:41AM Sat Dec 5 all > (2)")[0] == [] and dates("9:41AM Sat Dec 5")[1] == 1, "the iPad status bar date is exempt, not lost")
     expect(dates("Sat Dec 5 Some Band")[0] == ["2026-12-05"], "an event line with a date but no 9:41 clock is not exempt")
+    p, _n, d = check_text("c1", "Total estimado desde 186,12 US$\nPlanificar viaje\njue, 18 feb 2027", shoot, floor)
+    expect(not any("dollar amount" in x for x in p), "c1 accepts the es amount form 186,12 US$")
+    p, _n, d = check_text("c1", "Total estimado\nPlanificar viaje\njue, 18 feb 2027", shoot, floor)
+    expect(any("dollar amount" in x for x in p), "c1 still fails with no amount at all (negative control)")
     expect(dates("2027-02-18")[0] == ["2027-02-18"], "ISO date")
     expect(dates("Trip costs estimated in USD at the December 4 rate. Accommodation is")[0] == [], "the 'at the <date> rate' footnote is exempt")
     expect(dates("10\nFEB\nWED")[0] == ["2027-02-10"], "a tile split over lines ('10', 'FEB') is read as 10 Feb")
