@@ -219,7 +219,7 @@ def run(args):
         os.makedirs(out_dir, exist_ok=True)
         for n in names:
             fid = frame_id(n)
-            if fid is None:
+            if fid is None or fid == "c0":
                 continue
             text, why = ocr(os.path.join(args["dir"], n))
             if text is None:
