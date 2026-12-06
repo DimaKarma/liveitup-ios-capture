@@ -30,7 +30,7 @@ ALLOWED_TAP_TEXT = {
     "${S_VIEW_FAVS}", "${S_RAIL_FAVS}", "${S_RAIL_SEARCH}", "${S_SEARCH_BOX}|${S_SEARCH_PH}", "${FAV_RX}",
     "${S_SEARCH_CLEAR}", "${S_PUSH_DECLINE}", "${S_REM_NO}", "${S_RECENT_CLEAR}", "${S_RECENT_CLEAR_CONFIRM}",
     "${S_PLAN_TRIP}", "${S_CLOSE}", "${S_BACK_TO}", "${S_GO_BACK}", "${S_DATES}", "${S_PLAN_CITY_LABEL}", "${S_PLAN_SHOW}", "${S_PLAN_SHEET_TITLE}",
-    "${S_NEXT_MONTH}", "${ARTIST_NAME}.*", "${CITY},.*", "Open", "This weekend.*|.*[(][0-9]+-[0-9]+ [^)]*[)]", "Hide keyboard", "Previous month",
+    "${S_NEXT_MONTH}", "${ARTIST_NAME}.*", "${CITY},.*", "Open", "This weekend.*|Este fin de semana.*|Ce week-end.*", "Hide keyboard", "Previous month",
 }
 ALLOWED_TAP_ID = {
     "plan-trip-button", "ticket-bar-total", "trip-sheet-close", "my-shows-save", "plan-city-input", "plan-show",
