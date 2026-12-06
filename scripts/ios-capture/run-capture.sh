@@ -130,7 +130,7 @@ SHA="${IN_ARTIFACT_SHA256:-}"
 [[ "$SHA" =~ ^[0-9a-f]{64}$ ]] || die "artifact_sha256 must be 64 lowercase hex characters"
 [[ "${IN_EXPECT_VERSION:-}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "expect_version must look like 1.5.2"
 case "${IN_DEVICE:-}" in iphone-69 | ipad-13) ;; *) die "device not in allowlist: iphone-69 ipad-13" ;; esac
-case "${IN_LANG:-}" in en | es | fr) ;; *) die "lang not in allowlist: en es fr (fr-CA ships from the fr captures)" ;; esac
+case "${IN_LANG:-}" in en | es | fr | de) ;; *) die "lang not in allowlist: en es fr de (fr-CA ships from the fr captures)" ;; esac
 case "${IN_FLOW:-}" in discover | 00-pilot-city-home | discover-ladder | full-frames | full-video | site-pairs) ;; *) die "flow not in allowlist: discover 00-pilot-city-home discover-ladder full-frames full-video site-pairs" ;; esac
 IN_LADDER_MAX="${IN_LADDER_MAX:-4}"
 [[ "$IN_LADDER_MAX" =~ ^[1-8]$ ]] || die "ladder_max must be a digit from 1 to 8"
@@ -151,6 +151,7 @@ case "$IN_LANG" in
   en) LOCALE="en_US" ;;
   es) LOCALE="es_US" ;;
   fr) LOCALE="fr_US" ;;
+  de) LOCALE="de_US" ;; # German app language, US region: USD and miles like every store set (de-DE store page, job store-shots-de-160)
 esac
 case "$IN_DEVICE" in
   iphone-69) PLAN_PRESET=0 ;;

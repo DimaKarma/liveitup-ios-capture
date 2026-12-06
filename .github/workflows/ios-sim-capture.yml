@@ -31,6 +31,7 @@ on:
           - en
           - es
           - fr
+          - de
         default: en
       flow:
         description: 'discover = no taps; discover-ladder = rungs 1..ladder_max; 00-pilot-city-home = pilot; full-frames / full-video = the whole scenario; site-pairs = website light+dark pairs (iphone-69, en)'

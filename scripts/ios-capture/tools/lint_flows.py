@@ -202,7 +202,7 @@ def walk(path, rel, cmds, en, names, state):
 
 def main(flows_dir, strings_dir):
     en = json.load(open(os.path.join(strings_dir, "en.json"), encoding="utf-8"))
-    for lang in ("es", "fr"):
+    for lang in ("es", "fr", "de"):
         other = json.load(open(os.path.join(strings_dir, lang + ".json"), encoding="utf-8"))
         if set(other) != set(en):
             problems.append("strings/%s.json and en.json differ in names: %s" % (lang, sorted(set(en) ^ set(other))))

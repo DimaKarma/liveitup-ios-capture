@@ -1,6 +1,6 @@
 """Checks the raw PNG frames of a capture run (audit F6 and F7). Stdlib only, plus the `tesseract` program for the OCR pass.
 
-  check_frames.py --dir <shots> --device iphone-69|ipad-13 --lang en|es|fr --release-day YYYY-MM-DD --shoot-day YYYY-MM-DD
+  check_frames.py --dir <shots> --device iphone-69|ipad-13 --lang en|es|fr|de --release-day YYYY-MM-DD --shoot-day YYYY-MM-DD
                   --margin 28 --out <report.json> [--sizes-only] [--frames c1,c2,... (required frame ids; default the store set)]
   check_frames.py --selftest
 
@@ -8,7 +8,7 @@ What it asserts (every failure is printed and the exit code is 1; "could not loo
   F7  size       every PNG is exactly 1320x2868 (iPhone 6.9") or 2064x2752 (iPad 13", portrait). The raw frames are never cropped or
                  scaled here; the report records the factors the store compose step needs (crop plan) so that a rescale is a decision
                  on paper, not a surprise.
-  F6  dates      OCR text of every frame is scanned for dates (en, es, fr month names). A date counts when it is on or after
+  F6  dates      OCR text of every frame is scanned for dates (en, es, fr, de month names; de writes the day with a full stop: 18. Feb.). A date counts when it is on or after
                  RELEASE_DAY + MARGIN_DAYS. Lines that carry the rate footnote ("rates as of ...") are exempt: its date is by design on
                  or before the run day. A frame that must show dates (c1, c3, c6, c8) and yields none FAILS (the scan did not look).
   F10 text       forbidden text per frame (CA$, CAD, the update page, the Home strip 'New from artists you follow' on c7 and c8) and
@@ -37,11 +37,11 @@ FRAME_IDS = ["c1", "c2", "c3", "c5", "c6", "c7", "c8"]
 MUST_SHOW_DATES = {"c1", "c3", "c8"}
 # The simulator status bar: the clock is overridden to 9:41 but an iPad still draws the real date beside it ('9:41AM Sat Dec 5'). That is
 # the shoot day, not a date the app shows, and it cannot be overridden on an iPad; it is reported as a note for the store composition.
-EXEMPT_LINE = re.compile(r"(^\W*9:41\s?(?:AM|PM)?\s+[A-Za-z]{3}\s+[A-Za-z]{3}\s+\d{1,2}\b|rates?\b.*\bas of|\b(?:at the|con la|selon le|au)\b[^.]*\b(?:rate|tasa|taux)\b|\bas of\b|tarifas|tarifs|taux|actualizad|mis [aà] jour|updated)", re.I)
-FORBIDDEN_ALL = [(re.compile(r"CA\s?\$"), "CA$"), (re.compile(r"\bCAD\b"), "CAD"), (re.compile(r"please update|update required", re.I), "update page")]
+EXEMPT_LINE = re.compile(r"(^\W*9:41\s?(?:AM|PM)?\s+[A-Za-z]{3}\s+[A-Za-z]{3}\s+\d{1,2}\b|rates?\b.*\bas of|\b(?:at the|con la|selon le|au)\b[^.]*\b(?:rate|tasa|taux)\b|\bas of\b|tarifas|tarifs|taux|\bkurs\b|wechselkurs|actualizad|mis [aà] jour|updated)", re.I)
+FORBIDDEN_ALL = [(re.compile(r"CA\s?\$"), "CA$"), (re.compile(r"\bCAD\b"), "CAD"), (re.compile(r"please update|update required|bitte aktualisiere", re.I), "update page")]
 FORBIDDEN_BY_FRAME = {
-    "c7": [(re.compile(r"new from artists you follow", re.I), "Home strip 'New from artists you follow'")],
-    "c8": [(re.compile(r"new from artists you follow", re.I), "Home strip 'New from artists you follow'")],
+    "c7": [(re.compile(r"new from artists you follow|neu von k.{1,2}nstlern", re.I), "Home strip 'New from artists you follow'")],
+    "c8": [(re.compile(r"new from artists you follow|neu von k.{1,2}nstlern", re.I), "Home strip 'New from artists you follow'")],
     "c9": [(re.compile(r"total\s*estimate|whole\s*trip", re.I), "a total on the no-price frame")],
 }
 EXPECTED_BY_FRAME = {
@@ -55,23 +55,23 @@ EXPECTED_BY_FRAME = {
 }
 
 _MONTHS = {
-    1: ["jan", "janv", "janvier", "january", "ene", "enero"],
-    2: ["feb", "febr", "february", "febrero", "fevr", "fevrier"],
-    3: ["mar", "march", "marzo", "mars"],
+    1: ["jan", "janv", "janvier", "january", "ene", "enero", "januar"],
+    2: ["feb", "febr", "february", "febrero", "fevr", "fevrier", "februar"],
+    3: ["mar", "march", "marzo", "mars", "marz", "mrz"],
     4: ["apr", "april", "abr", "abril", "avr", "avril"],
     5: ["may", "mayo", "mai"],
-    6: ["jun", "june", "junio", "juin"],
-    7: ["jul", "july", "julio", "juil", "juillet"],
+    6: ["jun", "june", "junio", "juin", "juni"],
+    7: ["jul", "july", "julio", "juil", "juillet", "juli"],
     8: ["aug", "august", "ago", "agosto", "aout"],
     9: ["sep", "sept", "september", "septiembre", "setiembre", "septembre"],
-    10: ["oct", "october", "octubre", "octobre"],
+    10: ["oct", "october", "octubre", "octobre", "okt", "oktober"],
     11: ["nov", "november", "noviembre", "novembre"],
-    12: ["dec", "december", "dic", "diciembre", "decembre"],
+    12: ["dec", "december", "dic", "diciembre", "decembre", "dez", "dezember"],
 }
 MONTH_OF = {name: m for m, names in _MONTHS.items() for name in names}
 _MONTH_RX = "|".join(sorted(MONTH_OF, key=len, reverse=True))
-# 18 Feb | 12-18 Feb | 18 de febrero | 18 fevr.   (day first)
-DAY_FIRST = re.compile(r"\b(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?\s+(?:de\s+)?(%s)\b\.?(?:,?\s+(20\d\d))?" % _MONTH_RX)
+# 18 Feb | 12-18 Feb | 18 de febrero | 18 fevr. | 18. Feb. | 12.-18. Feb.   (day first; de puts a full stop after the day)
+DAY_FIRST = re.compile(r"\b(\d{1,2})\.?(?:\s*[-–]\s*(\d{1,2})\.?)?\s+(?:de\s+)?(%s)\b\.?(?:,?\s+(20\d\d))?" % _MONTH_RX)
 # Feb 18 | Feb 12-18 | Feb 18, 2027   (month first)
 MONTH_FIRST = re.compile(r"\b(%s)\b\.?\s+(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?(?:,?\s+(20\d\d))?" % _MONTH_RX)
 ISO = re.compile(r"\b(20\d\d)-(\d\d)-(\d\d)\b")
@@ -303,6 +303,17 @@ def selftest():
     expect(any("did not look" in x for x in p), "c8 with no date found fails (the scan did not look)")
     p, _n, d = check_text("c6", "Lakeview Thu 18 Feb\nJohn Scofield Wed 10 Feb\nTWRP Fri 2 Apr", shoot, floor)
     expect(p == [] and len(d) == 3, "c6 with the trio and dates after the floor passes")
+    # de (job store-shots-de-160): day with a full stop, umlaut month read without its accent, the Kurs footnote, the German strip
+    expect(dates("Do., 18. Feb. 2027")[0] == ["2027-02-18"], "de: Do., 18. Feb. 2027")
+    expect(dates("Plan: New York · 12.–18. Feb.")[0] == ["2027-02-12", "2027-02-18"], "de range 12.-18. Feb. -> both days")
+    expect(dates("Mi., 10. März")[0] == ["2027-03-10"], "de: 10. März (umlaut) -> March")
+    expect(dates("Sa., 5. Dez.")[0] == ["2026-12-05"], "de: a past day stays past (negative control)")
+    expect(dates("Reisekosten in USD geschätzt, zu dem Kurs vom 4. Dezember.")[0] == [] and dates("Reisekosten in USD geschätzt, zu dem Kurs vom 4. Dezember.")[1] == 1, "de: the Kurs footnote is exempt, not lost")
+    expect(dates("1.5 Mio")[0] == [], "de: a decimal is not a date")
+    p, _n, d = check_text("c1", "Geschätzte Summe ab 186,12 $\nReise planen\nDo., 18. Feb. 2027", shoot, floor)
+    expect(not any("dollar amount" in x for x in p) and p == [], "c1 accepts the de amount form 186,12 $ and the de date")
+    p, _n, d = check_text("c8", "Plan: New York · 12.–18. Feb.\nNeu von Künstlern, denen du folgst", shoot, floor)
+    expect(any("Home strip" in x for x in p), "c8 flags the German Home strip")
     p, _n, d = check_text("c1", "Total estimate CA$ 1,200\nThu 18 Feb", shoot, floor)
     expect(any("CA$" in x for x in p), "c1 flags CA$")
     expect(png_size_from_bytes(png_bytes(1320, 2868)) == (1320, 2868), "PNG IHDR reader reads 1320x2868")

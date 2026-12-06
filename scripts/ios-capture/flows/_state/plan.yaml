@@ -158,9 +158,9 @@ appId: events.liveitup.app
       # quick-pick pill respond. The pill sets the range directly and moves the calendar to its month. It also brings the soft keyboard
       # up over View shows; the keyboard's own 'Hide keyboard' key (hierarchy: accessibility text 'Hide keyboard') takes it away.
       # Run 47586767967 (es): the pill reads 'Este fin de semana (5-6 dic)', the next one 'Próximo fin de semana (11-13 dic)'; en reads
-      # 'This weekend, 5-6 Dec'; fr reads 'Ce week-end, 5-6 déc.' (run 47592001132). The first pill is the one tapped, by its name in each language.
+      # 'This weekend, 5-6 Dec'; fr reads 'Ce week-end, 5-6 déc.' (run 47592001132); de reads 'Dieses Wochenende, <range>' (de.ts plan.sheet.pickA11y '{pick}, {range}'). The first pill is the one tapped, by its name in each language.
       - tapOn:
-          text: 'This weekend.*|Este fin de semana.*|Ce week-end.*'
+          text: 'This weekend.*|Este fin de semana.*|Ce week-end.*|Dieses Wochenende.*'
           index: 0
           retryTapIfNoChange: false
       - waitForAnimationToEnd:
