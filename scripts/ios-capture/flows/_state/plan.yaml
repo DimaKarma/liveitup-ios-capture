@@ -157,8 +157,11 @@ appId: events.liveitup.app
       # Run 47539863934: on the iPad the February day cells ignore every tap (by id, by point, long press), while December cells and the
       # quick-pick pill respond. The pill sets the range directly and moves the calendar to its month. It also brings the soft keyboard
       # up over View shows; the keyboard's own 'Hide keyboard' key (hierarchy: accessibility text 'Hide keyboard') takes it away.
+      # Run 47586767967 (es): the pill reads 'Este fin de semana (5-6 dic)', the next one 'Próximo fin de semana (11-13 dic)'; en reads
+      # 'This weekend, 5-6 Dec'. The first pill is the one tapped: English by name, other languages by the '(5-6 dic)' form.
       - tapOn:
-          text: 'This weekend.*'
+          text: 'This weekend.*|.*[(][0-9]+-[0-9]+ [^)]*[)]'
+          index: 0
           retryTapIfNoChange: false
       - waitForAnimationToEnd:
           timeout: 1500
