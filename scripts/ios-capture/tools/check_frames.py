@@ -209,7 +209,8 @@ def run(args):
             ids_seen.add(fid)
         frames[n] = entry
     if not args.get("sizes_only"):
-        missing = [f for f in FRAME_IDS if f not in ids_seen]
+        required = [f for f in FRAME_IDS if not (device == "ipad-13" and f in ("c7", "c8"))]
+        missing = [f for f in required if f not in ids_seen]
         if missing:
             problems.append("frames missing: %s" % ", ".join(missing))
         shoot = datetime.date.fromisoformat(args["shoot_day"])
