@@ -8,7 +8,7 @@ Rules enforced (README.md, "Safety rules"):
   - tapOn only by an allowlisted text or id; the ONLY point tap is '8%,10%' in _lib/back.yaml (and in the pilot flow, which proved it)
   - swipe only inside _lib/nudge.yaml and the two pilot recording helpers
   - inputText only the city, the search query and the three star searches
-  - openLink only liveitup://e/${EVENT_ID}
+  - openLink only liveitup://e/${EVENT_ID} and liveitup://e/${TBA_EVENT_ID} (the website TBA frame, site-pairs)
   - every tapped S_ string, resolved against strings/en.json, contains none of the never-tap words (tickets, flights, hotel, share, ...)
   - every takeScreenshot writes under ${SHOTS}/, every startRecording has a stopRecording, MARK labels are unique
   - every ${NAME} is a known env name or a name in strings/*.json, and the three languages carry the same names
@@ -43,7 +43,7 @@ FORBIDDEN_COMMANDS = {
     "pasteText", "runScript", "evalScript", "doubleTapOn", "longPressOn", "setAirplaneMode", "toggleAirplaneMode",
     "addMedia", "setPermissions", "openBrowser",
 }
-OPENLINK_OK = {"liveitup://e/${EVENT_ID}"}
+OPENLINK_OK = {"liveitup://e/${EVENT_ID}", "liveitup://e/${TBA_EVENT_ID}"}
 POINT_OK = {"8%,10%", "57%,51%", "37%,15%"}
 POINT_FILES = {os.path.join("_lib", "back.yaml"), "00-pilot-city-home.yaml", os.path.join("_state", "plan.yaml"), os.path.join("_lib", "star-from-search.yaml")}
 SWIPE_FILES = {os.path.join("_lib", "nudge.yaml"), "_rec-scroll-down.yaml", "_rec-scroll-up.yaml"}
@@ -56,7 +56,7 @@ NEVER_TAP_WORDS = re.compile(
     re.I,
 )
 ENV_OK = {
-    "DEVICE", "LANG_CODE", "SHOTS", "VIDEOS", "EVENT_ID", "ARTIST_NAME", "CITY", "PLAN_FROM_DAY", "PLAN_TO_DAY",
+    "DEVICE", "LANG_CODE", "SHOTS", "VIDEOS", "EVENT_ID", "TBA_EVENT_ID", "ARTIST_NAME", "CITY", "PLAN_FROM_DAY", "PLAN_TO_DAY",
     "SEARCH_Q", "SEARCH_EXPECT", "SHOT_NAME", "QUERY", "ALLOW_SECOND", "FAV_RX", "PLAN_PRESET",
 }
 

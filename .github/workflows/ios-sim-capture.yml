@@ -33,7 +33,7 @@ on:
           - fr
         default: en
       flow:
-        description: 'discover = no taps; discover-ladder = rungs 1..ladder_max; 00-pilot-city-home = pilot; full-frames / full-video = the whole scenario'
+        description: 'discover = no taps; discover-ladder = rungs 1..ladder_max; 00-pilot-city-home = pilot; full-frames / full-video = the whole scenario; site-pairs = website light+dark pairs (iphone-69, en)'
         required: true
         type: choice
         options:
@@ -42,6 +42,7 @@ on:
           - 00-pilot-city-home
           - full-frames
           - full-video
+          - site-pairs
         default: discover
       ladder_max:
         description: 'discover-ladder only: last rung to run (1-8). Rungs 5 and up call the artist-events endpoint (needs allow_effects)'

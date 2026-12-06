@@ -1,0 +1,11 @@
+# SITE PAIRS (site-screens-reshoot-1206): the DARK twin of the frame just taken. run-capture.sh has switched the simulator to
+# 'appearance dark' (the app follows the phone: theme preference 'system' is the default, theme/theme-context.tsx); nothing is tapped,
+# the screen and its figures are the ones of the light frame seconds before. env: SHOT_NAME (the light frame's name + '-dark').
+appId: events.liveitup.app
+---
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    file: ../_lib/shot.yaml
+    env:
+      SHOT_NAME: '${SHOT_NAME}'

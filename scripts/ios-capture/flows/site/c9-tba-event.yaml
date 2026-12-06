@@ -1,0 +1,35 @@
+# SITE PAIRS, frame c9 'no total without a ticket price': the event page of TBA_EVENT_ID (Olivia Rodrigo, The O2, London, Fri 9 Apr 2027;
+# production read 2026-12-06T02:08Z: no ticket price, no tour estimate). Deep link only: the show page asks /v1/events/<id> and the trip
+# once; no lineup row and no artist page is opened (no artist-events request). Scrolls (read-only) until the trip estimate footnote shows.
+# Anchors before the shot: 'Price TBA' visible, the footnote visible, NO 'Total estimate' and NO 'Whole trip' (else the case changed in
+# production: the run stops and the pick is re-planned, never substituted on the fly). en only: the footnote anchor is the English text.
+# Output: 09-c9-tba-event-<lang>.png
+appId: events.liveitup.app
+---
+- openLink: 'liveitup://e/${TBA_EVENT_ID}'
+- runFlow:
+    when:
+      visible: 'Open in .Live it UP.*'
+    commands:
+      - tapOn: 'Open'
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertNotVisible: 'Open in .Live it UP.*'
+- extendedWaitUntil:
+    visible: '${S_PRICE_TBA}'
+    timeout: 90000
+- scrollUntilVisible:
+    element:
+      text: 'Trip costs estimated in USD.*'
+    direction: DOWN
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible: '${S_CALCULATING}'
+    timeout: 60000
+- assertVisible: '${S_PRICE_TBA}'
+- assertNotVisible: '${S_TOTAL_EST}'
+- assertNotVisible: '${S_WHOLE_TRIP}'
+- runFlow:
+    file: ../_lib/shot.yaml
+    env:
+      SHOT_NAME: '09-c9-tba-event-${LANG_CODE}'

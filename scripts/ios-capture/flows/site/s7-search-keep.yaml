@@ -1,0 +1,11 @@
+# SITE PAIRS: frame c7 'search oliver' WITHOUT the clear-search step at its end (c7-search-oliver.yaml clears it), so the dark twin is
+# taken on the same results. Same anchors as c7. Output: 07-c7-search-<q>-<lang>.png; s7-clear.yaml clears the search after the dark twin.
+appId: events.liveitup.app
+---
+- runFlow: ../_state/search.yaml
+- runFlow: ../_lib/hide-keyboard.yaml
+- assertNotVisible: '${S_NEW_FROM_FOLLOWED}'
+- runFlow:
+    file: ../_lib/shot.yaml
+    env:
+      SHOT_NAME: '07-c7-search-${SEARCH_Q}-${LANG_CODE}'

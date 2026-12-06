@@ -18,8 +18,8 @@ sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
 UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 SAFE_TEXT = re.compile(r"^[A-Za-z0-9 .*()|_+?-]{1,60}$")
-REQUIRED = ["EVENT_ID", "ARTIST_NAME", "CITY", "PLAN_FROM_DAY", "PLAN_TO_DAY", "SEARCH_Q", "SEARCH_EXPECT", "SHOOT_DAY", "RELEASE_DAY", "MARGIN_DAYS"]
-EMIT = ["EVENT_ID", "ARTIST_NAME", "CITY", "PLAN_FROM_DAY", "PLAN_TO_DAY", "SEARCH_Q", "SEARCH_EXPECT"]
+REQUIRED = ["EVENT_ID", "TBA_EVENT_ID", "ARTIST_NAME", "CITY", "PLAN_FROM_DAY", "PLAN_TO_DAY", "SEARCH_Q", "SEARCH_EXPECT", "SHOOT_DAY", "RELEASE_DAY", "MARGIN_DAYS"]
+EMIT = ["EVENT_ID", "TBA_EVENT_ID", "ARTIST_NAME", "CITY", "PLAN_FROM_DAY", "PLAN_TO_DAY", "SEARCH_Q", "SEARCH_EXPECT"]
 
 
 def parse(path):
@@ -57,6 +57,8 @@ def main(argv):
         return 1
     if not UUID.match(facts["EVENT_ID"]):
         problems.append("EVENT_ID is not a lowercase uuid")
+    if not UUID.match(facts["TBA_EVENT_ID"]):
+        problems.append("TBA_EVENT_ID is not a lowercase uuid")
     for k in ("ARTIST_NAME", "CITY", "SEARCH_Q", "SEARCH_EXPECT"):
         if not SAFE_TEXT.match(facts[k]):
             problems.append("%s has characters outside the safe set" % k)

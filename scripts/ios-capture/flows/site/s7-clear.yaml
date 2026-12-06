@@ -1,0 +1,4 @@
+# SITE PAIRS: clears the search after the c7 pair (the step c7-search-oliver.yaml runs at its end).
+appId: events.liveitup.app
+---
+- runFlow: ../_lib/clear-search.yaml

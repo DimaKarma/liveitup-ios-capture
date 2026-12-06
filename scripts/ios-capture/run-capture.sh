@@ -131,7 +131,7 @@ SHA="${IN_ARTIFACT_SHA256:-}"
 [[ "${IN_EXPECT_VERSION:-}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "expect_version must look like 1.5.2"
 case "${IN_DEVICE:-}" in iphone-69 | ipad-13) ;; *) die "device not in allowlist: iphone-69 ipad-13" ;; esac
 case "${IN_LANG:-}" in en | es | fr) ;; *) die "lang not in allowlist: en es fr (fr-CA ships from the fr captures)" ;; esac
-case "${IN_FLOW:-}" in discover | 00-pilot-city-home | discover-ladder | full-frames | full-video) ;; *) die "flow not in allowlist: discover 00-pilot-city-home discover-ladder full-frames full-video" ;; esac
+case "${IN_FLOW:-}" in discover | 00-pilot-city-home | discover-ladder | full-frames | full-video | site-pairs) ;; *) die "flow not in allowlist: discover 00-pilot-city-home discover-ladder full-frames full-video site-pairs" ;; esac
 IN_LADDER_MAX="${IN_LADDER_MAX:-4}"
 [[ "$IN_LADDER_MAX" =~ ^[1-8]$ ]] || die "ladder_max must be a digit from 1 to 8"
 IN_ALLOW_EFFECTS="${IN_ALLOW_EFFECTS:-false}"
@@ -139,6 +139,11 @@ case "$IN_ALLOW_EFFECTS" in true | false) ;; *) die "allow_effects must be true 
 # The pilot flow taps English strings and one iPhone position, so it runs on the iPhone in English only.
 if [ "$IN_FLOW" = "00-pilot-city-home" ] && { [ "$IN_LANG" != "en" ] || [ "$IN_DEVICE" != "iphone-69" ]; }; then
   die "flow 00-pilot-city-home runs with device=iphone-69 and lang=en only"
+fi
+# The website pairs (site-screens-reshoot-1206) are English iPhone frames only: the site serves one image set for every language, and the
+# c9 footnote anchor is the English text.
+if [ "$IN_FLOW" = "site-pairs" ] && { [ "$IN_LANG" != "en" ] || [ "$IN_DEVICE" != "iphone-69" ]; }; then
+  die "flow site-pairs runs with device=iphone-69 and lang=en only"
 fi
 # Language and region are separate (audit F5): the region is US in every run so the app's currency is USD. The simulator's own system
 # language stays English, so the system 'Open in Live it UP?' dialog says 'Open'.
@@ -155,7 +160,7 @@ esac
 # Does this run touch production beyond a reader's Home load? (RUN-EFFECTS.md) Then it needs the written switch AND today's shoot-day facts.
 EFFECT_RUN=0
 case "$IN_FLOW" in
-  full-frames | full-video) EFFECT_RUN=1 ;;
+  full-frames | full-video | site-pairs) EFFECT_RUN=1 ;;
   discover-ladder) if [ "$IN_LADDER_MAX" -ge 5 ]; then EFFECT_RUN=1; fi ;;
 esac
 FACTS_MODE=""
@@ -183,7 +188,7 @@ while IFS= read -r line; do
       ;;
   esac
 done <<< "$FACTS_OUT"
-[ "${#FACT_ARGS[@]}" -eq 14 ] || die "facts.env gave $(( ${#FACT_ARGS[@]} / 2 )) values, expected 7"
+[ "${#FACT_ARGS[@]}" -eq 16 ] || die "facts.env gave $(( ${#FACT_ARGS[@]} / 2 )) values, expected 8"
 
 STR_ARGS=()
 STR_OUT="$(python3 -I "$TOOLS/strings_args.py" "$SCRIPT_DIR/strings" "$IN_LANG")" || die "strings for $IN_LANG could not be read"
@@ -201,7 +206,7 @@ java -version 2>&1 || true
 
 # The OCR pass needs tesseract; installing it takes a minute, so it runs in the background while the simulator works (full modes only).
 case "$IN_FLOW" in
-  full-frames | full-video)
+  full-frames | full-video | site-pairs)
     log "installing tesseract in the background"
     ( HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 HOMEBREW_NO_ENV_HINTS=1 brew install tesseract > "$OUT_DIR/diagnostics/brew-tesseract.log" 2>&1 ) &
     BREW_PID=$!
@@ -442,6 +447,57 @@ case "$IN_FLOW" in
     done
     check_sizes "$LADDER_DIR" ladder || die "a ladder screenshot has the wrong size (see above)"
     FLOW_DONE="discover-ladder $IN_LADDER_MAX"
+    ;;
+
+  site-pairs)
+    # Website frames (site-screens-reshoot-1206): every frame twice, LIGHT then DARK, the dark one seconds later on the same screen with
+    # nothing tapped in between, so both carry the same figures. The light frame is taken by the flow; then the simulator appearance
+    # goes to dark, site/shot-now.yaml takes '<name>-dark', and the appearance goes back to light before the next step.
+    : > "$OUT_DIR/groups.tsv"
+    site_step() { # site_step <name> <flow file> <seconds> [<light frame name> (empty = no dark twin)]
+      local name="$1" flow="$2" secs="$3" light="${4:-}" s_start rc=0
+      need_time "$secs" "site step $name"
+      s_start="$(now_utc)"
+      log "site step $name"
+      run_flow "$name" "$flow" || rc=$?
+      printf '%s\t%s\t%s\t%s\n' "$name" "$s_start" "$(now_utc)" "$rc" >> "$OUT_DIR/groups.tsv"
+      collect_media "$name"
+      if [ "$rc" != "0" ]; then
+        maestro "${MAESTRO_COMMON[@]}" hierarchy > "$OUT_DIR/diagnostics/hierarchy-fail-$name.json" 2> /dev/null || true
+        [ -n "$FAIL_REASON" ] || FAIL_REASON="maestro site step $name failed (exit $rc)"
+        exit 1
+      fi
+      [ -n "$light" ] || return 0
+      [ -s "$SHOTS_DIR/$light.png" ] || die "site step $name: the light frame $light.png is missing"
+      xcrun simctl ui "$UDID" appearance dark || die "simctl appearance dark failed"
+      sleep 3
+      mkdir -p "$WORK_DIR/maestro-debug/$name-dark" "$WORK_DIR/maestro-out/$name-dark"
+      rc=0
+      run_limited "$name-dark" maestro "${MAESTRO_COMMON[@]}" test "${ENV_ARGS[@]}" -e "SHOT_NAME=$light-dark" \
+        --debug-output "$WORK_DIR/maestro-debug/$name-dark" --test-output-dir "$WORK_DIR/maestro-out/$name-dark" "$SCRIPT_DIR/flows/site/shot-now.yaml" || rc=$?
+      collect_media "$name-dark"
+      xcrun simctl ui "$UDID" appearance light || die "simctl appearance light failed"
+      sleep 3
+      [ "$rc" = "0" ] || die "site step $name: the dark twin failed (exit $rc)"
+      [ -s "$SHOTS_DIR/$light-dark.png" ] || die "site step $name: the dark frame $light-dark.png is missing"
+      check_sizes "$SHOTS_DIR" "after-$name" || die "after site step $name: a screenshot is missing or has the wrong size"
+    }
+    site_step g1-setup "$SCRIPT_DIR/flows/g1-setup.yaml" 300
+    site_step c1 "$SCRIPT_DIR/flows/c1-lakeview-artist.yaml" 200 "01-c1-lakeview-artist-$IN_LANG"
+    site_step c2 "$SCRIPT_DIR/flows/c2-lakeview-total.yaml" 150 "02-c2-lakeview-total-$IN_LANG"
+    site_step c3 "$SCRIPT_DIR/flows/c3-lakeview-saved.yaml" 150 "03-c3-lakeview-saved-$IN_LANG"
+    site_step c7 "$SCRIPT_DIR/flows/site/s7-search-keep.yaml" 150 "07-c7-search-$FACT_SEARCH_Q-$IN_LANG"
+    site_step c7-clear "$SCRIPT_DIR/flows/site/s7-clear.yaml" 60
+    site_step c9 "$SCRIPT_DIR/flows/site/c9-tba-event.yaml" 200 "09-c9-tba-event-$IN_LANG"
+    FLOW_DONE="$IN_FLOW"
+    if [ -n "$BREW_PID" ]; then
+      if wait "$BREW_PID"; then log "tesseract installed"; else log "tesseract install failed (see diagnostics/brew-tesseract.log)"; fi
+      BREW_PID=""
+    fi
+    need_time 90 "the frame check"
+    python3 -I "$TOOLS/check_frames.py" --dir "$SHOTS_DIR" --device "$IN_DEVICE" --lang "$IN_LANG" \
+      --release-day "$FACT_RELEASE_DAY" --shoot-day "$FACT_SHOOT_DAY" --margin "$FACT_MARGIN_DAYS" --out "$OUT_DIR/frames-report.json" \
+      --frames c1,c2,c3,c7,c9 || die "frame check failed: sizes, dates or text (see frames-report.json and ocr/)"
     ;;
 
   full-frames | full-video)

@@ -31,6 +31,7 @@ Totals, with the artist-events calls only (the writing ones): **Lakeview 2, John
 | ladder rungs 5-7 | 1 | 0 | 0 | 0 |
 | ladder rung 8 | 2 | 1 | 1 | 0 |
 | `full-frames`, `full-video` | 2 | 1 | 1 | 0 |
+| `site-pairs` (website light+dark pairs, iPhone en; no favourites, no c6) | 1 | 0 | 0 | 0; plus `GET /v1/events/<TBA_EVENT_ID>` and its trip (reads), no lineup row, no artist page |
 
 Planned set after the audit (fr-CA ships from `fr`): two ladder runs (iPhone and iPad, English), one full pilot (iPhone, English), six
 required runs (iPhone and iPad times en, es, fr): at most **18 Lakeview, 9 John Scofield, 9 TWRP** artist-events calls in all, before any retake.
@@ -54,6 +55,9 @@ One SELECT per file, through the read-only production query tool. Save each resu
    two literals in this file together; the check refuses a mismatch).
 3. `sql/s3-nearby-cache.sql`: the New York tile. `fresh = true` on every source row means the first Home load writes nothing; otherwise note that it warms the tile.
 4. `sql/e1-artist-effects.sql` and `sql/e2-counters.sql`: the BEFORE baseline.
+   For `site-pairs` also `sql/s4-site-tba-event.sql`: the Lakeview row and the TBA_EVENT_ID rows both `withdrawn_at` null; Lakeview `price_min` set and
+   `artist_first_upcoming` = its `local_date` (the trip card shows only for the first upcoming show); the TBA event `price_min`, `price_max` and
+   `price_est_min` all null (else the c9 frame would carry a price: re-plan the TBA pick, never substitute on the fly).
 5. Edit `facts.env`: `SHOOT_DAY` = today's UTC date, `RELEASE_DAY` = the day the build goes live; and the two literals in `sql/s1-shootday-artists.sql`
    (`RELEASE_DAY`, `MARGIN_DAYS`). Review, commit, dispatch.
 

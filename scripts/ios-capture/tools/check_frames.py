@@ -1,7 +1,7 @@
 """Checks the raw PNG frames of a capture run (audit F6 and F7). Stdlib only, plus the `tesseract` program for the OCR pass.
 
   check_frames.py --dir <shots> --device iphone-69|ipad-13 --lang en|es|fr --release-day YYYY-MM-DD --shoot-day YYYY-MM-DD
-                  --margin 28 --out <report.json> [--sizes-only]
+                  --margin 28 --out <report.json> [--sizes-only] [--frames c1,c2,... (required frame ids; default the store set)]
   check_frames.py --selftest
 
 What it asserts (every failure is printed and the exit code is 1; "could not look" is a failure too, never a pass):
@@ -42,6 +42,7 @@ FORBIDDEN_ALL = [(re.compile(r"CA\s?\$"), "CA$"), (re.compile(r"\bCAD\b"), "CAD"
 FORBIDDEN_BY_FRAME = {
     "c7": [(re.compile(r"new from artists you follow", re.I), "Home strip 'New from artists you follow'")],
     "c8": [(re.compile(r"new from artists you follow", re.I), "Home strip 'New from artists you follow'")],
+    "c9": [(re.compile(r"total\s*estimate|whole\s*trip", re.I), "a total on the no-price frame")],
 }
 EXPECTED_BY_FRAME = {
     "c1": [(re.compile(r"(?:[$S]\s?[0-9][0-9,]{1,}|[0-9]{2,}[,.][0-9]{2}\s?(?:US\s?[$S]|[$S]\s?US|[$S]))"), "a dollar amount")],
@@ -50,6 +51,7 @@ EXPECTED_BY_FRAME = {
     "c6": [(re.compile(r"lakeview", re.I), "Lakeview"), (re.compile(r"scofield", re.I), "John Scofield"), (re.compile(r"twrp", re.I), "TWRP")],
     "c7": [(re.compile(r"oliver", re.I), "the search text")],
     "c8": [(re.compile(r"new york", re.I), "New York")],
+    "c9": [(re.compile(r"price\s*tba", re.I), "Price TBA")],
 }
 
 _MONTHS = {
@@ -210,6 +212,8 @@ def run(args):
         frames[n] = entry
     if not args.get("sizes_only"):
         required = [f for f in FRAME_IDS if not (device == "ipad-13" and f in ("c7", "c8"))]
+        if args.get("frames"):  # site-pairs passes --frames c1,c2,c3,c7,c9 (the website frames, not the store set)
+            required = args["frames"].split(",")
         missing = [f for f in required if f not in ids_seen]
         if missing:
             problems.append("frames missing: %s" % ", ".join(missing))
