@@ -4,6 +4,15 @@
 # artists you follow' appears once one does). c6 is last and ends the run.
 appId: events.liveitup.app
 ---
-- runFlow: c8-plan-newyork.yaml
-- runFlow: c7-search-oliver.yaml
+# iPad (DK, lead 2026-12-06): c7 and c8 are deferred until the calendar fix build (day cells of later months ignore taps on the iPad, so
+# the plan window of c7 and c8 cannot be set to February). Run 47590227406 (es): c8 failed on the plan header and took c6 down with it.
+# The iPad therefore shoots c6 only in this group.
+- runFlow:
+    when:
+      true: ${DEVICE != 'ipad-13'}
+    file: c8-plan-newyork.yaml
+- runFlow:
+    when:
+      true: ${DEVICE != 'ipad-13'}
+    file: c7-search-oliver.yaml
 - runFlow: c6-favourites.yaml
