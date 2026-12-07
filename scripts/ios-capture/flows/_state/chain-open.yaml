@@ -7,6 +7,12 @@
 appId: events.liveitup.app
 ---
 - openLink: 'liveitup://e/${EVENT_ID}'
+# The dialog can appear late on a slow runner (iphone-69 de, run 47732900558: the single check ran before it showed and the flow waited 90 s
+# behind it). Wait for it, optionally, before the one check.
+- extendedWaitUntil:
+    visible: 'Open in .Live it UP.*'
+    timeout: 8000
+    optional: true
 # The simulator's own language stays English (only the app gets -AppleLanguages), so the system dialog says 'Open'.
 - runFlow:
     when:
