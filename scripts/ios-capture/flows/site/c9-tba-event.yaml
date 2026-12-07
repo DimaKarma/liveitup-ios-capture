@@ -1,5 +1,5 @@
-# SITE PAIRS, frame c9 'no total without a ticket price': the event page of TBA_EVENT_ID (Olivia Rodrigo, The O2, London, Fri 9 Apr 2027;
-# production read 2026-12-06T02:08Z: no ticket price, no tour estimate). Deep link only: the show page asks /v1/events/<id> and the trip
+# SITE PAIRS, frame c9 'no total without a ticket price': the event page of TBA_EVENT_ID (branch site-c1585: Foo Fighters, Parc Jean Drapeau, Montreal, Sat 24 Jul 2027;
+# production read 2026-12-07T02:43Z: no ticket price, no tour estimate). Deep link only: the show page asks /v1/events/<id> and the trip
 # once; no lineup row and no artist page is opened (no artist-events request). Scrolls (read-only) until the trip estimate footnote shows.
 # Anchors before the shot: 'Price TBA' visible, the footnote visible, NO 'Total estimate' and NO 'Whole trip' (else the case changed in
 # production: the run stops and the pick is re-planned, never substituted on the fly). en only: the footnote anchor is the English text.

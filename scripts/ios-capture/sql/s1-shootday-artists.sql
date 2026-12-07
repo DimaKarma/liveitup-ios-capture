@@ -10,7 +10,7 @@ with p as (
     from artists a
    where a.merged_into is null
      and a.hidden_reason is null
-     and lower(a.canonical_name) in ('lakeview', 'john scofield', 'twrp')
+     and lower(a.canonical_name) in ('future palace', 'lakeview', 'john scofield', 'twrp')
 ), up as (
   select n.canonical_name, n.id as artist_id, n.same_name_rows, ea.role, e.id as event_id, e.local_date,
          to_char(e.local_date, 'Dy') as weekday, e.withdrawn_at is not null as withdrawn,
@@ -28,7 +28,7 @@ select up.canonical_name, up.artist_id, up.same_name_rows, up.role, up.event_id,
        up.venue, up.city, up.country_code, up.price_min, up.price_max, up.price_currency, up.rn, up.n_upcoming,
        (up.local_date - p.release_day) as days_after_release,
        (up.local_date - p.release_day) >= p.margin_days as margin_ok,
-       (up.event_id::text = 'fb2f91ca-108f-5fe5-9f4e-164d6eb15154') as is_store_show
+       (up.event_id::text = 'ad00df11-338f-5dab-8921-4a229fa04871') as is_store_show
   from up cross join p
  where up.rn <= 3
  order by up.canonical_name, up.artist_id, up.rn

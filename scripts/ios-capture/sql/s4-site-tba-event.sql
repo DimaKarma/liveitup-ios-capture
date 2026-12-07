@@ -2,7 +2,7 @@ with picks as (
   select e.id, e.local_date, e.starts_at_utc, e.withdrawn_at, e.price_min, e.price_max, e.price_currency, e.price_type,
          e.price_est_min, e.price_est_currency, v.name as venue, v.city, v.country_code, v.lat, v.lon, v.nearest_iata
   from events e join venues v on v.id = e.venue_id
-  where e.id in ('fb2f91ca-108f-5fe5-9f4e-164d6eb15154', '69369c36-556a-58cc-b7c5-d0cd33506422')
+  where e.id in ('ad00df11-338f-5dab-8921-4a229fa04871', '54158c15-ac85-5d54-9246-65b17c6b4d60')
 )
 select p.id, p.local_date, p.withdrawn_at, p.price_min, p.price_max, p.price_currency, p.price_type, p.price_est_min, p.price_est_currency,
        p.venue, p.city, p.country_code, (p.lat is not null) as venue_located, p.nearest_iata,

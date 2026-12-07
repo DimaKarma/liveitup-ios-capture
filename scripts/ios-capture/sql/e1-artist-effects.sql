@@ -7,7 +7,7 @@ with named as (
          count(*) over (partition by lower(a.canonical_name)) as same_name_rows
     from artists a
    where a.merged_into is null
-     and lower(a.canonical_name) in ('lakeview', 'john scofield', 'twrp')
+     and lower(a.canonical_name) in ('future palace', 'lakeview', 'john scofield', 'twrp')
 )
 select n.canonical_name, n.id as artist_id, n.same_name_rows,
        (select count(*) from event_artists ea where ea.artist_id = n.id) as links_all,
