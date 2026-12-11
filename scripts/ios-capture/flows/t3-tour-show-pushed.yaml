@@ -36,9 +36,9 @@ appId: events.liveitup.app
       - waitForAnimationToEnd:
           timeout: 3000
 # the show page is up and still the pushed screen; 18 s of real time (the tour asks 0.6 s after the conditions hold)
+# (no origin is set on a fresh install, so the trip total bar does not exist: the anchor is the venue name on the show page)
 - extendedWaitUntil:
-    visible:
-      id: ticket-bar-total
+    visible: 'The Basement East'
     timeout: 90000
 - runFlow: _lib/hold-3s.yaml
 - runFlow: _lib/hold-3s.yaml
@@ -49,8 +49,7 @@ appId: events.liveitup.app
 - assertNotVisible:
     id: tour-next
 - assertNotVisible: 'Find your artists'
-- assertVisible:
-    id: ticket-bar-total
+- assertVisible: 'The Basement East'
 - runFlow:
     file: _lib/shot.yaml
     env:
