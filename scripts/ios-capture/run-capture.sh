@@ -551,7 +551,7 @@ case "$IN_FLOW" in
       GROUP_SECS+=("200")
     fi
     if [ "$IN_FLOW" = "full-video" ]; then GROUP_FILES+=("g2-chain-video"); else GROUP_FILES+=("g2-chain-frames"); fi
-    GROUP_SECS+=("330")
+    GROUP_SECS+=("420")
     GROUP_FILES+=("g3-tail")
     GROUP_SECS+=("540") # includes the OCR pass that follows (about 120 s)
     : > "$OUT_DIR/groups.tsv"

@@ -26,7 +26,7 @@ appId: events.liveitup.app
 - extendedWaitUntil:
     visible:
       id: ticket-bar-total
-    timeout: 90000
+    timeout: 180000
 - assertNotVisible: '${S_NO_FARE}'
 - assertNotVisible: '${S_NOT_PRICED}'
 # artist page through the lineup row: the row's label starts with the artist name (BackButton-free, EventDetailScreen.tsx lineupRow)

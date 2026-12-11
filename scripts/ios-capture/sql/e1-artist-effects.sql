@@ -1,7 +1,3 @@
--- Production effects of a run on the three favourites (audit F4). ONE read-only SELECT: run it BEFORE and AFTER the first full run and diff
--- the two result files. GET /v1/artists/<id>/events is not a read: it runs a Ticketmaster look-up, may re-point links between namesake
--- rows and stores events. Expected: links_all and upcoming_live unchanged or growing by a few rows of the SAME artist, no second
--- artist row with the same name (same_name_rows stays 1), max_event_fetched_at moves to the run time, tm_* counts do not fork.
 with named as (
   select a.id, a.canonical_name, a.mbid,
          count(*) over (partition by lower(a.canonical_name)) as same_name_rows
