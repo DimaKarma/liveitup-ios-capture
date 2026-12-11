@@ -2,7 +2,7 @@
 -- Every row must have margin_ok = true and withdrawn = false. same_name_rows > 1 means a namesake exists: read the ids before the run.
 -- The two literals marked below must equal RELEASE_DAY and MARGIN_DAYS in facts.env: tools/check_facts.py --live compares them.
 with p as (
-  select date '2026-12-13' as release_day,  -- RELEASE_DAY
+  select date '2026-12-16' as release_day,  -- RELEASE_DAY
          28 as margin_days                  -- MARGIN_DAYS
 ), named as (
   select a.id, a.canonical_name,

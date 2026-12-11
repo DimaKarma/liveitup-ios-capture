@@ -11,8 +11,8 @@ with v as (
   select e.id, e.local_date, e.price_min, e.price_currency
     from events e join v on v.id = e.venue_id
    where e.withdrawn_at is null
-     and e.local_date >= date '2027-02-12'  -- PLAN_FROM_DAY
-     and e.local_date <= date '2027-02-18'  -- PLAN_TO_DAY
+     and e.local_date >= date '2027-02-13'  -- PLAN_FROM_DAY
+     and e.local_date <= date '2027-02-19'  -- PLAN_TO_DAY
      and exists (select 1 from event_artists ea join artists a on a.id = ea.artist_id where ea.event_id = e.id and a.hidden_reason is null)
 )
 select ev.local_date, to_char(ev.local_date, 'Dy') as weekday,

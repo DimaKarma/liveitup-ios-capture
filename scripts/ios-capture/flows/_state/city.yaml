@@ -27,6 +27,24 @@ appId: events.liveitup.app
       - waitForAnimationToEnd:
           timeout: 3000
 - assertNotVisible: '${S_UPDATE_REQUIRED}'
+# 1b. app 1.6.1+: the 3-card first-run tour opens over Home once our disclosure is gone (it waits for it). Skip it before any other tap
+# (button id tour-skip, TourSheet.tsx at ecddec34); Skip is persisted, so it does not come back. Optional: builds before 1.6.1 have no tour.
+- extendedWaitUntil:
+    visible:
+      id: tour-skip
+    timeout: 30000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: tour-skip
+    commands:
+      - tapOn:
+          id: tour-skip
+      - waitForAnimationToEnd:
+          timeout: 3000
+- assertNotVisible:
+    id: tour-skip
 # 2. the no-location card on Home -> Settings
 - extendedWaitUntil:
     visible: '${S_NOLOC_ACTION}'

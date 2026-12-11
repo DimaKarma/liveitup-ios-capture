@@ -5,6 +5,16 @@
 appId: events.liveitup.app
 ---
 - runFlow: ../_lib/nav-home.yaml
+# app 1.6.1+: if the first-run tour waited for Home (it was skipped in city.yaml when it came at once), Skip it here; no other tap.
+- runFlow:
+    when:
+      visible:
+        id: tour-skip
+    commands:
+      - tapOn:
+          id: tour-skip
+      - waitForAnimationToEnd:
+          timeout: 3000
 - extendedWaitUntil:
     notVisible:
       id: home-pending
