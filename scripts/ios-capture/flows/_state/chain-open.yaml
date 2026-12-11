@@ -39,6 +39,26 @@ appId: events.liveitup.app
     text: '${ARTIST_NAME}.*'
     below: '${S_LINEUP}'
     index: 0
+# Run 48770589346 (1.6.1 build): the lineup row tap completed and the show page stayed. A lost tap is tried again, at most twice more,
+# only while the artist page (its trip card) has not appeared.
+- extendedWaitUntil:
+    visible: '${S_TOTAL_EST}'
+    timeout: 15000
+    optional: true
+- repeat:
+    while:
+      notVisible: '${S_TOTAL_EST}'
+    times: 2
+    commands:
+      - tapOn:
+          text: '${ARTIST_NAME}.*'
+          below: '${S_LINEUP}'
+          index: 0
+          optional: true
+      - extendedWaitUntil:
+          visible: '${S_TOTAL_EST}'
+          timeout: 15000
+          optional: true
 - extendedWaitUntil:
     visible: '${S_TOTAL_EST}'
     timeout: 90000
