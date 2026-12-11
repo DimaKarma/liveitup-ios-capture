@@ -18,15 +18,10 @@ appId: events.liveitup.app
 - waitForAnimationToEnd:
     timeout: 2000
 - assertNotVisible: 'Open in .Live it UP.*'
-# the show page is up (the total half of the bar only exists with a total)
-- extendedWaitUntil:
-    visible:
-      id: ticket-bar-total
-    timeout: 90000
-# our location disclosure, if it is on screen: declined
+# our location disclosure (it covers the show page and its accessibility tree, run 48755538482): declined first
 - extendedWaitUntil:
     visible: '${S_NOT_NOW}'
-    timeout: 20000
+    timeout: 60000
     optional: true
 - waitForAnimationToEnd:
     timeout: 3000
@@ -40,11 +35,11 @@ appId: events.liveitup.app
           retryTapIfNoChange: false
       - waitForAnimationToEnd:
           timeout: 3000
-# the show is still the pushed screen; 18 s of real time (the tour asks 0.6 s after the conditions hold)
+# the show page is up and still the pushed screen; 18 s of real time (the tour asks 0.6 s after the conditions hold)
 - extendedWaitUntil:
     visible:
       id: ticket-bar-total
-    timeout: 20000
+    timeout: 90000
 - runFlow: _lib/hold-3s.yaml
 - runFlow: _lib/hold-3s.yaml
 - runFlow: _lib/hold-3s.yaml
