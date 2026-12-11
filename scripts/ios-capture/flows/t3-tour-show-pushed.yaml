@@ -1,0 +1,75 @@
+# TOUR CHECK part 3 (C11 d): a FRESH install (tour pending), launched once by run-capture.sh. A show is opened by deep link and the location
+# disclosure is declined while the show covers Home: the tour must not appear above the show. Then the control: back to Home, where the
+# still-pending tour is allowed to open (observed, not asserted; it proves the tour was pending and only the pushed show held it back).
+# Read-only: the show page asks /v1/events/<id> and the trip once; no artist page (no artist-events call). Never taps tickets, flights, stay, transfer.
+# env: EVENT_ID, DEVICE, S_NOT_NOW, S_RAIL_SEARCH, S_SEARCH_BOX, S_SEARCH_PH, S_BACK_TO, S_GO_BACK, S_UPDATE_REQUIRED, S_FEE_EN, S_FEE_EN_SHORT, LANG_CODE
+appId: events.liveitup.app
+---
+- openLink: 'liveitup://e/${EVENT_ID}'
+- extendedWaitUntil:
+    visible: 'Open in .Live it UP.*'
+    timeout: 8000
+    optional: true
+- runFlow:
+    when:
+      visible: 'Open in .Live it UP.*'
+    commands:
+      - tapOn: 'Open'
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertNotVisible: 'Open in .Live it UP.*'
+# the show page is up (the total half of the bar only exists with a total)
+- extendedWaitUntil:
+    visible:
+      id: ticket-bar-total
+    timeout: 90000
+# our location disclosure, if it is on screen: declined
+- extendedWaitUntil:
+    visible: '${S_NOT_NOW}'
+    timeout: 20000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- repeat:
+    while:
+      visible: '${S_NOT_NOW}'
+    times: 4
+    commands:
+      - tapOn:
+          text: '${S_NOT_NOW}'
+          retryTapIfNoChange: false
+      - waitForAnimationToEnd:
+          timeout: 3000
+# the show is still the pushed screen; 18 s of real time (the tour asks 0.6 s after the conditions hold)
+- extendedWaitUntil:
+    visible:
+      id: ticket-bar-total
+    timeout: 20000
+- runFlow: _lib/hold-3s.yaml
+- runFlow: _lib/hold-3s.yaml
+- runFlow: _lib/hold-3s.yaml
+- runFlow: _lib/hold-3s.yaml
+- runFlow: _lib/hold-3s.yaml
+- runFlow: _lib/hold-3s.yaml
+- assertNotVisible:
+    id: tour-next
+- assertNotVisible: 'Find your artists'
+- assertVisible:
+    id: ticket-bar-total
+- runFlow:
+    file: _lib/shot.yaml
+    env:
+      SHOT_NAME: '10-c0-d-show-pushed-no-tour'
+# control: back to Home; the pending tour may open now (observed only)
+- runFlow: _lib/nav-home.yaml
+- extendedWaitUntil:
+    visible:
+      id: tour-next
+    timeout: 25000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    file: _lib/shot.yaml
+    env:
+      SHOT_NAME: '11-c0-d-control-home'

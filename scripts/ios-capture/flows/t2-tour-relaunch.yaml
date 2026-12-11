@@ -1,0 +1,23 @@
+# TOUR CHECK part 2 (C11 c): the app was killed and launched again by run-capture.sh after Done. No tour may appear.
+# The pause is 18 s of real time (the tour asks 0.6 s after Home settles); the positive control is that Home itself is on screen.
+# env: S_SEARCH_BOX, S_SEARCH_PH, S_UPDATE_REQUIRED, S_FEE_EN, S_FEE_EN_SHORT, LANG_CODE
+appId: events.liveitup.app
+---
+- extendedWaitUntil:
+    visible: '${S_SEARCH_BOX}|${S_SEARCH_PH}'
+    timeout: 90000
+- runFlow: _lib/hold-3s.yaml
+- runFlow: _lib/hold-3s.yaml
+- runFlow: _lib/hold-3s.yaml
+- runFlow: _lib/hold-3s.yaml
+- runFlow: _lib/hold-3s.yaml
+- runFlow: _lib/hold-3s.yaml
+- assertNotVisible:
+    id: tour-next
+- assertNotVisible:
+    id: tour-done
+- assertNotVisible: 'Find your artists'
+- runFlow:
+    file: _lib/shot.yaml
+    env:
+      SHOT_NAME: '09-c0-c-relaunch-no-tour'

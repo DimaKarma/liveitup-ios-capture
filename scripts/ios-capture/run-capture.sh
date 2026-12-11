@@ -131,7 +131,7 @@ SHA="${IN_ARTIFACT_SHA256:-}"
 [[ "${IN_EXPECT_VERSION:-}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "expect_version must look like 1.5.2"
 case "${IN_DEVICE:-}" in iphone-69 | ipad-13) ;; *) die "device not in allowlist: iphone-69 ipad-13" ;; esac
 case "${IN_LANG:-}" in en | es | fr | de) ;; *) die "lang not in allowlist: en es fr de (fr-CA ships from the fr captures)" ;; esac
-case "${IN_FLOW:-}" in discover | 00-pilot-city-home | discover-ladder | full-frames | full-video | site-pairs) ;; *) die "flow not in allowlist: discover 00-pilot-city-home discover-ladder full-frames full-video site-pairs" ;; esac
+case "${IN_FLOW:-}" in discover | 00-pilot-city-home | discover-ladder | full-frames | full-video | site-pairs | tour-check) ;; *) die "flow not in allowlist: discover 00-pilot-city-home discover-ladder full-frames full-video site-pairs tour-check" ;; esac
 IN_LADDER_MAX="${IN_LADDER_MAX:-4}"
 [[ "$IN_LADDER_MAX" =~ ^[1-8]$ ]] || die "ladder_max must be a digit from 1 to 8"
 IN_ALLOW_EFFECTS="${IN_ALLOW_EFFECTS:-false}"
@@ -139,6 +139,9 @@ case "$IN_ALLOW_EFFECTS" in true | false) ;; *) die "allow_effects must be true 
 # The pilot flow taps English strings and one iPhone position, so it runs on the iPhone in English only.
 if [ "$IN_FLOW" = "00-pilot-city-home" ] && { [ "$IN_LANG" != "en" ] || [ "$IN_DEVICE" != "iphone-69" ]; }; then
   die "flow 00-pilot-city-home runs with device=iphone-69 and lang=en only"
+fi
+if [ "$IN_FLOW" = "tour-check" ] && { [ "$IN_LANG" != "en" ] || [ "$IN_DEVICE" != "ipad-13" ]; }; then
+  die "flow tour-check runs with device=ipad-13 and lang=en only"
 fi
 # The website pairs (site-screens-reshoot-1206) are English iPhone frames only: the site serves one image set for every language, and the
 # c9 footnote anchor is the English text.
@@ -499,6 +502,45 @@ case "$IN_FLOW" in
     python3 -I "$TOOLS/check_frames.py" --dir "$SHOTS_DIR" --device "$IN_DEVICE" --lang "$IN_LANG" \
       --release-day "$FACT_RELEASE_DAY" --shoot-day "$FACT_SHOOT_DAY" --margin "$FACT_MARGIN_DAYS" --out "$OUT_DIR/frames-report.json" \
       --frames c1,c2,c3,c7,c9 || die "frame check failed: sizes, dates or text (see frames-report.json and ocr/)"
+    ;;
+
+  tour-check)
+    # Release 1.6.1 first-run tour check on the iPad (C11). Four checks in one run, three Maestro invocations, two app starts:
+    #   t1 (the launch above, fresh install): (a) the tour on the split Home, (b) rotation with it open, Done.
+    #   kill + launch again, t2: (c) no tour.
+    #   uninstall, install, reset, launch (fresh install again), t3: (d) no tour while a show is pushed; control: Home shows it.
+    # No production effect beyond Home and show-page reads (no artist-events call). Frames are evidence (c0), landscape ones are 2752x2064.
+    tour_step() { # tour_step <name> <flow file> <seconds>
+      local name="$1" flow="$2" secs="$3" s_start rc=0
+      need_time "$secs" "tour step $name"
+      s_start="$(now_utc)"
+      log "tour step $name"
+      run_flow "$name" "$flow" || rc=$?
+      printf '%s\t%s\t%s\t%s\n' "$name" "$s_start" "$(now_utc)" "$rc" >> "$OUT_DIR/groups.tsv"
+      collect_media "$name"
+      save_maestro_json "$name"
+      xcrun simctl io "$UDID" screenshot --type=png "$OUT_DIR/diagnostics/after-$name.png" > /dev/null 2>&1 || true
+      if [ "$rc" != "0" ]; then
+        maestro "${MAESTRO_COMMON[@]}" hierarchy > "$OUT_DIR/diagnostics/hierarchy-fail-$name.json" 2> /dev/null || true
+        [ -n "$FAIL_REASON" ] || FAIL_REASON="maestro tour step $name failed (exit $rc)"
+        exit 1
+      fi
+    }
+    : > "$OUT_DIR/groups.tsv"
+    tour_step t1-tour-first-run "$SCRIPT_DIR/flows/t1-tour-first-run.yaml" 420
+    # (c) a real kill and a new launch (state persisted by the app)
+    xcrun simctl terminate "$UDID" "$BUNDLE_ID" || log "terminate: app was not running"
+    sleep 3
+    xcrun simctl launch "$UDID" "$BUNDLE_ID" -AppleLanguages "($IN_LANG)" -AppleLocale "$LOCALE" || die "simctl relaunch failed"
+    tour_step t2-tour-relaunch "$SCRIPT_DIR/flows/t2-tour-relaunch.yaml" 240
+    # (d) a fresh install again: the tour is pending again
+    xcrun simctl terminate "$UDID" "$BUNDLE_ID" || log "terminate: app was not running"
+    xcrun simctl uninstall "$UDID" "$BUNDLE_ID" || die "simctl uninstall failed"
+    xcrun simctl install "$UDID" "$APP_PATH" || die "simctl reinstall failed"
+    xcrun simctl privacy "$UDID" reset all "$BUNDLE_ID" || die "simctl privacy reset all failed"
+    xcrun simctl launch "$UDID" "$BUNDLE_ID" -AppleLanguages "($IN_LANG)" -AppleLocale "$LOCALE" || die "simctl launch (fresh) failed"
+    tour_step t3-tour-show-pushed "$SCRIPT_DIR/flows/t3-tour-show-pushed.yaml" 420
+    FLOW_DONE="$IN_FLOW"
     ;;
 
   full-frames | full-video)

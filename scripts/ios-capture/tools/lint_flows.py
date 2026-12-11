@@ -33,7 +33,7 @@ ALLOWED_TAP_TEXT = {
     "${S_NEXT_MONTH}", "${ARTIST_NAME}.*", "${CITY},.*", "Open", "This weekend.*|Este fin de semana.*|Ce week-end.*|Dieses Wochenende.*", "Hide keyboard", "Previous month",
 }
 ALLOWED_TAP_ID = {
-    "plan-trip-button", "ticket-bar-total", "trip-sheet-close", "my-shows-save", "plan-city-input", "plan-show",
+    "tour-next", "tour-done", "plan-trip-button", "ticket-bar-total", "trip-sheet-close", "my-shows-save", "plan-city-input", "plan-show",
     "dates-chip", "day-${PLAN_FROM_DAY}", "day-${PLAN_TO_DAY}", "day-2026-12-12", "day-2026-12-16", "day-2027-01-15",
 }
 ALLOWED_INPUT = {"${CITY}", "${QUERY}", "${SEARCH_Q}"}

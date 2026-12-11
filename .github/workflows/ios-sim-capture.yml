@@ -44,6 +44,7 @@ on:
           - full-frames
           - full-video
           - site-pairs
+          - tour-check
         default: discover
       ladder_max:
         description: 'discover-ladder only: last rung to run (1-8). Rungs 5 and up call the artist-events endpoint (needs allow_effects)'

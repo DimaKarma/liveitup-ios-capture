@@ -1,0 +1,114 @@
+# TOUR CHECK part 1 (release 1.6.1, C11): fresh install, cold start (launched once by run-capture.sh), iPad 13-inch.
+# (a) the 3-card first-run tour appears on the split Home after the location disclosure is declined.
+# (b) rotation with the tour open: landscape and back, on card 1 and on card 3; the buttons stay on screen and usable.
+# Ends with Done tapped and the tour gone. Read-only: only 'Not now', the tour buttons (ids tour-next, tour-done). Production effect: Home load only.
+# env: S_NOT_NOW, S_UPDATE_REQUIRED, S_FEE_EN, S_FEE_EN_SHORT, LANG_CODE
+appId: events.liveitup.app
+---
+# our location disclosure first (the tour waits for it), then the tour
+- extendedWaitUntil:
+    visible: '${S_NOT_NOW}'
+    timeout: 90000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- repeat:
+    while:
+      visible: '${S_NOT_NOW}'
+    times: 4
+    commands:
+      - tapOn:
+          text: '${S_NOT_NOW}'
+          retryTapIfNoChange: false
+      - waitForAnimationToEnd:
+          timeout: 3000
+# (a) card 1
+- extendedWaitUntil:
+    visible:
+      id: tour-next
+    timeout: 60000
+- assertVisible: 'Find your artists'
+- assertVisible: 'Step 1 of 3'
+- runFlow:
+    file: _lib/shot.yaml
+    env:
+      SHOT_NAME: '01-c0-a-card1-portrait'
+# (b) rotate with card 1 open
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd:
+    timeout: 4000
+- assertVisible: 'Find your artists'
+- assertVisible:
+    id: tour-next
+- runFlow:
+    file: _lib/shot.yaml
+    env:
+      SHOT_NAME: '02-c0-b-card1-landscape'
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd:
+    timeout: 4000
+- assertVisible: 'Find your artists'
+- assertVisible:
+    id: tour-next
+- runFlow:
+    file: _lib/shot.yaml
+    env:
+      SHOT_NAME: '03-c0-b-card1-back-portrait'
+# card 2
+- tapOn:
+    id: tour-next
+- extendedWaitUntil:
+    visible: 'Follow with the star'
+    timeout: 15000
+- assertVisible: 'Step 2 of 3'
+- runFlow:
+    file: _lib/shot.yaml
+    env:
+      SHOT_NAME: '04-c0-a-card2-portrait'
+# card 3
+- tapOn:
+    id: tour-next
+- extendedWaitUntil:
+    visible: 'Plan the trip'
+    timeout: 15000
+- assertVisible: 'Step 3 of 3'
+- assertVisible:
+    id: tour-done
+- runFlow:
+    file: _lib/shot.yaml
+    env:
+      SHOT_NAME: '05-c0-a-card3-portrait'
+# (b) rotate with the last card open
+- setOrientation: LANDSCAPE_RIGHT
+- waitForAnimationToEnd:
+    timeout: 4000
+- assertVisible: 'Plan the trip'
+- assertVisible:
+    id: tour-done
+- runFlow:
+    file: _lib/shot.yaml
+    env:
+      SHOT_NAME: '06-c0-b-card3-landscape'
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd:
+    timeout: 4000
+- assertVisible: 'Plan the trip'
+- assertVisible:
+    id: tour-done
+- runFlow:
+    file: _lib/shot.yaml
+    env:
+      SHOT_NAME: '07-c0-b-card3-back-portrait'
+# Done
+- tapOn:
+    id: tour-done
+- waitForAnimationToEnd:
+    timeout: 4000
+- assertNotVisible:
+    id: tour-done
+- assertNotVisible:
+    id: tour-next
+- runFlow:
+    file: _lib/shot.yaml
+    env:
+      SHOT_NAME: '08-c0-a-after-done'
