@@ -99,11 +99,41 @@ appId: events.liveitup.app
     file: _lib/shot.yaml
     env:
       SHOT_NAME: '07-c0-b-card3-back-portrait'
-# Done
+# Done. Run 48758261982: the first Done tap after the second rotation left the card on screen (run 48755538482: it closed). Each retry is
+# its own frame, so a lost tap is visible in the evidence and is not hidden by the retry.
 - tapOn:
     id: tour-done
+    retryTapIfNoChange: false
 - waitForAnimationToEnd:
     timeout: 4000
+- runFlow:
+    when:
+      visible:
+        id: tour-done
+    commands:
+      - runFlow:
+          file: _lib/shot.yaml
+          env:
+            SHOT_NAME: '08a-c0-a-done-tap1-still-open'
+      - tapOn:
+          id: tour-done
+          retryTapIfNoChange: false
+      - waitForAnimationToEnd:
+          timeout: 4000
+- runFlow:
+    when:
+      visible:
+        id: tour-done
+    commands:
+      - runFlow:
+          file: _lib/shot.yaml
+          env:
+            SHOT_NAME: '08b-c0-a-done-tap2-still-open'
+      - tapOn:
+          id: tour-done
+          retryTapIfNoChange: false
+      - waitForAnimationToEnd:
+          timeout: 4000
 - assertNotVisible:
     id: tour-done
 - assertNotVisible:
