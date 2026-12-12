@@ -75,6 +75,7 @@ on:
           - A
           - B
           - C
+          - pick
         default: base
       runner:
         description: 'macOS runner label'

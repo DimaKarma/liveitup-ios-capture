@@ -133,7 +133,7 @@ case "${IN_DEVICE:-}" in iphone-69 | ipad-13) ;; *) die "device not in allowlist
 case "${IN_LANG:-}" in en | es | fr | de) ;; *) die "lang not in allowlist: en es fr de (fr-CA ships from the fr captures)" ;; esac
 case "${IN_FLOW:-}" in discover | 00-pilot-city-home | discover-ladder | full-frames | full-video | site-pairs | tour-check | grain-pairs) ;; *) die "flow not in allowlist: discover 00-pilot-city-home discover-ladder full-frames full-video site-pairs tour-check grain-pairs" ;; esac
 IN_GRAIN="${IN_GRAIN:-base}"
-case "$IN_GRAIN" in base | A | B | C) ;; *) die "grain not in allowlist: base A B C" ;; esac
+case "$IN_GRAIN" in base | A | B | C | pick) ;; *) die "grain not in allowlist: base A B C pick" ;; esac
 # grain-pairs (job grain-stronger-1212): home, search list and one show, light and dark, no production effect (no artist-events call).
 if [ "$IN_FLOW" = "grain-pairs" ] && { [ "$IN_LANG" != "en" ] || [ "$IN_DEVICE" != "iphone-69" ]; }; then
   die "flow grain-pairs runs with device=iphone-69 and lang=en only"
