@@ -45,6 +45,7 @@ on:
           - full-video
           - site-pairs
           - tour-check
+          - grain-pairs
         default: discover
       ladder_max:
         description: 'discover-ladder only: last rung to run (1-8). Rungs 5 and up call the artist-events endpoint (needs allow_effects)'
@@ -65,6 +66,16 @@ on:
         required: true
         type: boolean
         default: false
+      grain:
+        description: 'grain-pairs only: base = the app as built, A/B/C = the paper-grain PNGs of scripts/ios-capture/grain-variants/<name> swapped into the .app'
+        required: true
+        type: choice
+        options:
+          - base
+          - A
+          - B
+          - C
+        default: base
       runner:
         description: 'macOS runner label'
         required: true
@@ -135,6 +146,7 @@ jobs:
           IN_FLOW: ${{ inputs.flow }}
           IN_LADDER_MAX: ${{ inputs.ladder_max }}
           IN_ALLOW_EFFECTS: ${{ inputs.allow_effects }}
+          IN_GRAIN: ${{ inputs.grain }}
           OUT_DIR: ${{ runner.temp }}/capture-out
           WORK_DIR: ${{ runner.temp }}/capture-work
         run: bash scripts/ios-capture/run-capture.sh
@@ -143,7 +155,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: ios-sim-capture-${{ github.run_id }}-${{ inputs.device }}-${{ inputs.lang }}-${{ inputs.flow }}
+          name: ios-sim-capture-${{ github.run_id }}-${{ inputs.device }}-${{ inputs.lang }}-${{ inputs.flow }}-${{ inputs.grain }}
           path: ${{ runner.temp }}/capture-out
           retention-days: 3
           if-no-files-found: warn

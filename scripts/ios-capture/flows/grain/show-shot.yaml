@@ -1,0 +1,43 @@
+# GRAIN PAIRS (job grain-stronger-1212): one show page, opened by deep link, as in t3-tour-show-pushed.yaml. Read-only: the show page asks
+# /v1/events/<id> and the trip once; no artist page, so no artist-events call. Never taps tickets, flights, stay, transfer.
+# The DARK twin is taken by run-capture.sh with site/shot-now.yaml on the same screen.
+# env: EVENT_ID, SHOTS, LANG_CODE, S_NOT_NOW + guard-clean.yaml's env. Output: 02-c2-grain-show-<lang>.png
+appId: events.liveitup.app
+---
+- openLink: 'liveitup://e/${EVENT_ID}'
+- extendedWaitUntil:
+    visible: 'Open in .Live it UP.*'
+    timeout: 30000
+    optional: true
+- runFlow:
+    when:
+      visible: 'Open in .Live it UP.*'
+    commands:
+      - tapOn: 'Open'
+- waitForAnimationToEnd:
+    timeout: 2000
+- assertNotVisible: 'Open in .Live it UP.*'
+- extendedWaitUntil:
+    visible: '${S_NOT_NOW}'
+    timeout: 20000
+    optional: true
+- repeat:
+    while:
+      visible: '${S_NOT_NOW}'
+    times: 4
+    commands:
+      - tapOn:
+          text: '${S_NOT_NOW}'
+          retryTapIfNoChange: false
+      - waitForAnimationToEnd:
+          timeout: 3000
+- extendedWaitUntil:
+    visible:
+      id: ticket-bar-total
+    timeout: 180000
+- runFlow: ../_lib/hold-3s.yaml
+- runFlow: ../_lib/hold-3s.yaml
+- runFlow:
+    file: ../_lib/shot.yaml
+    env:
+      SHOT_NAME: '02-c2-grain-show-${LANG_CODE}'

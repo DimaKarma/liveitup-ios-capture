@@ -131,7 +131,13 @@ SHA="${IN_ARTIFACT_SHA256:-}"
 [[ "${IN_EXPECT_VERSION:-}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "expect_version must look like 1.5.2"
 case "${IN_DEVICE:-}" in iphone-69 | ipad-13) ;; *) die "device not in allowlist: iphone-69 ipad-13" ;; esac
 case "${IN_LANG:-}" in en | es | fr | de) ;; *) die "lang not in allowlist: en es fr de (fr-CA ships from the fr captures)" ;; esac
-case "${IN_FLOW:-}" in discover | 00-pilot-city-home | discover-ladder | full-frames | full-video | site-pairs | tour-check) ;; *) die "flow not in allowlist: discover 00-pilot-city-home discover-ladder full-frames full-video site-pairs tour-check" ;; esac
+case "${IN_FLOW:-}" in discover | 00-pilot-city-home | discover-ladder | full-frames | full-video | site-pairs | tour-check | grain-pairs) ;; *) die "flow not in allowlist: discover 00-pilot-city-home discover-ladder full-frames full-video site-pairs tour-check grain-pairs" ;; esac
+IN_GRAIN="${IN_GRAIN:-base}"
+case "$IN_GRAIN" in base | A | B | C) ;; *) die "grain not in allowlist: base A B C" ;; esac
+# grain-pairs (job grain-stronger-1212): home, search list and one show, light and dark, no production effect (no artist-events call).
+if [ "$IN_FLOW" = "grain-pairs" ] && { [ "$IN_LANG" != "en" ] || [ "$IN_DEVICE" != "iphone-69" ]; }; then
+  die "flow grain-pairs runs with device=iphone-69 and lang=en only"
+fi
 IN_LADDER_MAX="${IN_LADDER_MAX:-4}"
 [[ "$IN_LADDER_MAX" =~ ^[1-8]$ ]] || die "ladder_max must be a digit from 1 to 8"
 IN_ALLOW_EFFECTS="${IN_ALLOW_EFFECTS:-false}"
@@ -242,6 +248,22 @@ pb() { /usr/libexec/PlistBuddy -c "Print :$1" "$PLIST"; }
 APP_VERSION="$(pb CFBundleShortVersionString)"
 [ "$APP_VERSION" = "$IN_EXPECT_VERSION" ] || die "version $APP_VERSION, expected $IN_EXPECT_VERSION"
 log "app ok: $BUNDLE_ID $APP_VERSION build $(pb CFBundleVersion), MinimumOSVersion $(pb MinimumOSVersion)"
+
+# Paper grain (job grain-stronger-1212): the six PNGs inside the app, listed for every run; for A, B, C they are replaced by the variant files.
+GRAIN_DST="$APP_PATH/assets/assets/grain"
+GRAIN_FILES=(paper-ink paper-ink@2x paper-ink@3x paper-light paper-light@2x paper-light@3x)
+mkdir -p "$OUT_DIR/diagnostics"
+{ echo "grain variant: $IN_GRAIN"; find "$APP_PATH" -iname 'paper-*' | sort; } > "$OUT_DIR/diagnostics/grain-find.txt" 2>&1
+if [ "$IN_GRAIN" != "base" ]; then
+  GRAIN_SRC="$SCRIPT_DIR/grain-variants/$IN_GRAIN"
+  for f in "${GRAIN_FILES[@]}"; do
+    [ -f "$GRAIN_DST/$f.png" ] || die "grain: $f.png is not inside the app at assets/assets/grain (see diagnostics/grain-find.txt)"
+    [ -s "$GRAIN_SRC/$f.png" ] || die "grain: variant file $GRAIN_SRC/$f.png is missing"
+  done
+  for f in "${GRAIN_FILES[@]}"; do cp "$GRAIN_SRC/$f.png" "$GRAIN_DST/$f.png" || die "grain: copy of $f.png failed"; done
+  codesign --force --sign - "$APP_PATH" > "$OUT_DIR/diagnostics/grain-codesign.txt" 2>&1 || log "grain: ad-hoc codesign returned non-zero (see diagnostics/grain-codesign.txt); continuing"
+fi
+if [ -d "$GRAIN_DST" ]; then ( cd "$GRAIN_DST" && shasum -a 256 *.png ) > "$OUT_DIR/diagnostics/grain-sha256.txt" 2>&1; fi
 
 # ---- 4. Maestro (pinned release zip, checked before it is unpacked) -------------------------------------
 MAESTRO_DIR="$WORK_DIR/maestro-dist"
@@ -453,7 +475,7 @@ case "$IN_FLOW" in
     FLOW_DONE="discover-ladder $IN_LADDER_MAX"
     ;;
 
-  site-pairs)
+  site-pairs | grain-pairs)
     # Website frames (site-screens-reshoot-1206): every frame twice, LIGHT then DARK, the dark one seconds later on the same screen with
     # nothing tapped in between, so both carry the same figures. The light frame is taken by the flow; then the simulator appearance
     # goes to dark, site/shot-now.yaml takes '<name>-dark', and the appearance goes back to light before the next step.
@@ -487,6 +509,14 @@ case "$IN_FLOW" in
       check_sizes "$SHOTS_DIR" "after-$name" || die "after site step $name: a screenshot is missing or has the wrong size"
     }
     site_step g1-setup "$SCRIPT_DIR/flows/g1-setup.yaml" 300
+    if [ "$IN_FLOW" = "grain-pairs" ]; then
+      # Home (un-planned, quiet), the 'oliver' search list, one show opened by deep link: the three backgrounds the grain sits under.
+      site_step c1-home "$SCRIPT_DIR/flows/grain/home-shot.yaml" 150 "01-c1-grain-home-$IN_LANG"
+      site_step c7 "$SCRIPT_DIR/flows/site/s7-search-keep.yaml" 150 "07-c7-search-$FACT_SEARCH_Q-$IN_LANG"
+      site_step c7-clear "$SCRIPT_DIR/flows/site/s7-clear.yaml" 60
+      site_step c2-show "$SCRIPT_DIR/flows/grain/show-shot.yaml" 240 "02-c2-grain-show-$IN_LANG"
+      FLOW_DONE="$IN_FLOW"
+    else
     site_step c1 "$SCRIPT_DIR/flows/c1-lakeview-artist.yaml" 200 "01-c1-lakeview-artist-$IN_LANG"
     site_step c2 "$SCRIPT_DIR/flows/c2-lakeview-total.yaml" 150 "02-c2-lakeview-total-$IN_LANG"
     site_step c3 "$SCRIPT_DIR/flows/c3-lakeview-saved.yaml" 150 "03-c3-lakeview-saved-$IN_LANG"
@@ -494,14 +524,17 @@ case "$IN_FLOW" in
     site_step c7-clear "$SCRIPT_DIR/flows/site/s7-clear.yaml" 60
     site_step c9 "$SCRIPT_DIR/flows/site/c9-tba-event.yaml" 200 "09-c9-tba-event-$IN_LANG"
     FLOW_DONE="$IN_FLOW"
+    fi
     if [ -n "$BREW_PID" ]; then
       if wait "$BREW_PID"; then log "tesseract installed"; else log "tesseract install failed (see diagnostics/brew-tesseract.log)"; fi
       BREW_PID=""
     fi
+    if [ "$IN_FLOW" = "site-pairs" ]; then
     need_time 90 "the frame check"
     python3 -I "$TOOLS/check_frames.py" --dir "$SHOTS_DIR" --device "$IN_DEVICE" --lang "$IN_LANG" \
       --release-day "$FACT_RELEASE_DAY" --shoot-day "$FACT_SHOOT_DAY" --margin "$FACT_MARGIN_DAYS" --out "$OUT_DIR/frames-report.json" \
       --frames c1,c2,c3,c7,c9 || die "frame check failed: sizes, dates or text (see frames-report.json and ocr/)"
+    fi
     ;;
 
   tour-check)

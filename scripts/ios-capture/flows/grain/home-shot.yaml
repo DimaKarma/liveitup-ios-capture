@@ -1,0 +1,10 @@
+# GRAIN PAIRS (job grain-stronger-1212): Home, quiet, no plan: the screen ground with the news strips and cards on it. One frame (the DARK twin
+# is taken by run-capture.sh with site/shot-now.yaml). Nothing is tapped except by home-ready.yaml (its tour Skip, only when the tour is up).
+# env: SHOTS, LANG_CODE, DEVICE + home-ready.yaml's env. Output: 01-c1-grain-home-<lang>.png
+appId: events.liveitup.app
+---
+- runFlow: ../_state/home-ready.yaml
+- runFlow:
+    file: ../_lib/shot.yaml
+    env:
+      SHOT_NAME: '01-c1-grain-home-${LANG_CODE}'
