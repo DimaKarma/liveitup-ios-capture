@@ -35,6 +35,8 @@ LANGS = ["en", "es", "fr", "de"]
 KEYS = {
     # first run and setup. The disclosure dialog merges title and body into ONE label on iOS, so the anchor is its button (pilot).
     "S_NOT_NOW": ("common.notNow", "exact"),
+    # 1.6.1 first-run tour sheet: its Skip button is found by the a11y label (TourSheet.tsx: a11y={t('tour.skipA11y')})
+    "S_TOUR_SKIP": ("tour.skipA11y", "exact"),
     # a11y key, not the visible 'Select City in Settings' (SearchScreen.tsx: accessibilityLabel={t('search.noLocation.a11y')})
     "S_NOLOC_ACTION": ("search.noLocation.a11y", "exact"),
     # the radio's label carries its state, so a whole-string exact match is not safe

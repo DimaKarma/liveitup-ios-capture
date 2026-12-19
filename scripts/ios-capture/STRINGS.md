@@ -3,6 +3,7 @@
 | Name | catalog key | en | es | fr | de |
 |---|---|---|---|---|---|
 | S_NOT_NOW | common.notNow | Not now | Ahora no | Pas maintenant | Nicht jetzt |
+| S_TOUR_SKIP | tour.skipA11y | Skip the introduction | Omitir la introducción | Passer l'introduction | Einführung überspringen |
 | S_NOLOC_ACTION | search.noLocation.a11y | Set City in Settings | Establecer ciudad en ajustes | Définir la ville dans les paramètres | Stadt in den Einstellungen festlegen |
 | S_MANUAL | settings.location.manual | Manual City Selection | Selección manual de ciudad | Sélection manuelle de ville | Stadt manuell wählen |
 | S_CITY_PH | settings.location.searchPlaceholderShort | Search any city | Buscar una ciudad | Rechercher une ville | Stadt suchen |

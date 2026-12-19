@@ -47,6 +47,7 @@
  "S_SELECTED_CITY": "Ville[\\s\\u00A0\\u202F]s\\u00E9lectionn\\u00E9e[\\s\\u00A0\\u202F]:.*",
  "S_SELECT_CITY": "S\\u00E9lectionner[\\s\\u00A0\\u202F]New[\\s\\u00A0\\u202F]York",
  "S_TOTAL_EST": "Total[\\s\\u00A0\\u202F]estim\\u00E9.*",
+ "S_TOUR_SKIP": "Passer[\\s\\u00A0\\u202F]l['\\u2019]introduction",
  "S_UPDATE_REQUIRED": "Veuillez[\\s\\u00A0\\u202F]mettre[\\s\\u00A0\\u202F]\\u00E0[\\s\\u00A0\\u202F]jour[\\s\\u00A0\\u202F]Live[\\s\\u00A0\\u202F]it[\\s\\u00A0\\u202F]UP",
  "S_VIEW_FAVS": "Voir[\\s\\u00A0\\u202F]les[\\s\\u00A0\\u202F]favoris",
  "S_WE_DO_NOT_SELL": ".*Nous[\\s\\u00A0\\u202F]ne[\\s\\u00A0\\u202F]vendons[\\s\\u00A0\\u202F]rien[\\s\\u00A0\\u202F]de[\\s\\u00A0\\u202F]tout[\\s\\u00A0\\u202F]cela[\\s\\u00A0\\u202F];[\\s\\u00A0\\u202F]chaque[\\s\\u00A0\\u202F]bouton[\\s\\u00A0\\u202F]m\\u00E8ne[\\s\\u00A0\\u202F]au[\\s\\u00A0\\u202F]vendeur\\..*",

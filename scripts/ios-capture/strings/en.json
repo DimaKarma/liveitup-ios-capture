@@ -47,6 +47,7 @@
  "S_SELECTED_CITY": "Selected[\\s\\u00A0\\u202F]City:.*",
  "S_SELECT_CITY": "Select[\\s\\u00A0\\u202F]New[\\s\\u00A0\\u202F]York",
  "S_TOTAL_EST": "Total[\\s\\u00A0\\u202F]estimate.*",
+ "S_TOUR_SKIP": "Skip[\\s\\u00A0\\u202F]the[\\s\\u00A0\\u202F]introduction",
  "S_UPDATE_REQUIRED": "Please[\\s\\u00A0\\u202F]update[\\s\\u00A0\\u202F]Live[\\s\\u00A0\\u202F]it[\\s\\u00A0\\u202F]UP",
  "S_VIEW_FAVS": "View[\\s\\u00A0\\u202F]Favourites",
  "S_WE_DO_NOT_SELL": ".*We[\\s\\u00A0\\u202F]do[\\s\\u00A0\\u202F]not[\\s\\u00A0\\u202F]sell[\\s\\u00A0\\u202F]any[\\s\\u00A0\\u202F]of[\\s\\u00A0\\u202F]it;[\\s\\u00A0\\u202F]each[\\s\\u00A0\\u202F]button[\\s\\u00A0\\u202F]opens[\\s\\u00A0\\u202F]the[\\s\\u00A0\\u202F]seller\\..*",

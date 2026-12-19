@@ -5,7 +5,7 @@
 # is its 'Not now' button (F1, pilot). The no-location button is found by its a11y label (F1).
 # Never taps: 'This Device (Approximate)', 'Allow', 'Use current location', Continue on the disclosure (it asks iOS for location),
 # the Rate / Share / Reset / Delete rows, any link.
-# env: CITY, S_NOT_NOW, S_NOLOC_ACTION, S_UPDATE_REQUIRED, S_MANUAL, S_CITY_PH, S_SELECT_CITY, S_SELECTED_CITY
+# env: CITY, S_NOT_NOW, S_TOUR_SKIP, S_NOLOC_ACTION, S_UPDATE_REQUIRED, S_MANUAL, S_CITY_PH, S_SELECT_CITY, S_SELECTED_CITY
 appId: events.liveitup.app
 ---
 # 1. our disclosure (its Not now button), or the no-location card when it was not shown
@@ -27,6 +27,21 @@ appId: events.liveitup.app
       - waitForAnimationToEnd:
           timeout: 3000
 - assertNotVisible: '${S_UPDATE_REQUIRED}'
+# 1.6.1 added a first-run tour: a sheet (Step 1 of 3) that opens ~600 ms after the location ask settles and covers Home. While it is up
+# the no-location card is NOT in the accessibility tree (run 50546297407). Wait for it, optionally, and skip it. Skip only: never Next.
+- extendedWaitUntil:
+    visible: '${S_TOUR_SKIP}'
+    timeout: 12000
+    optional: true
+- runFlow:
+    when:
+      visible: '${S_TOUR_SKIP}'
+    commands:
+      - tapOn:
+          text: '${S_TOUR_SKIP}'
+          retryTapIfNoChange: false
+      - waitForAnimationToEnd:
+          timeout: 3000
 # 2. the no-location card on Home -> Settings
 - extendedWaitUntil:
     visible: '${S_NOLOC_ACTION}'
