@@ -9,9 +9,12 @@ appId: events.liveitup.app
 - openLink: 'liveitup://e/${EVENT_ID}'
 # The dialog can appear late on a slow runner (iphone-69 de, run 47732900558: the single check ran before it showed and the flow waited 90 s
 # behind it). Wait for it, optionally, before the one check.
+# Run 50547204762 (1.6.1, iphone-69 en): the 8 s optional wait WARNED, the 'when' step was SKIPPED and the check 2 s later found the dialog
+# on screen (last-frame.png: 'Open in Live it UP?' with Cancel / Open over Home). So the dialog took longer than 8 s: wait up to 25 s
+# (the wait ends the moment it shows) and answer it again below when it is still there.
 - extendedWaitUntil:
     visible: 'Open in .Live it UP.*'
-    timeout: 8000
+    timeout: 25000
     optional: true
 # The simulator's own language stays English (only the app gets -AppleLanguages), so the system dialog says 'Open'.
 - runFlow:
@@ -21,6 +24,18 @@ appId: events.liveitup.app
       - tapOn: 'Open'
 - waitForAnimationToEnd:
     timeout: 2000
+# Second chance: a dialog that came up while the first tap's animation ran, or that the first check read too early, is answered again (at
+# most 3 times). Only the dialog's own Open button is ever tapped, and only while the dialog is on screen.
+- repeat:
+    while:
+      visible: 'Open in .Live it UP.*'
+    times: 3
+    commands:
+      - tapOn:
+          text: 'Open'
+          retryTapIfNoChange: false
+      - waitForAnimationToEnd:
+          timeout: 2000
 - assertNotVisible: 'Open in .Live it UP.*'
 # show page loaded with its trip total (the total half of the bar only exists with a total)
 - extendedWaitUntil:
