@@ -2,6 +2,7 @@
 
   pick_device.py iphone-69 < simctl.json   -> iPhone 17 Pro Max, else iPhone 16 Pro Max  (raw frame 1320x2868)
   pick_device.py ipad-13   < simctl.json   -> iPad Pro 13-inch (newest chip name first)    (raw frame 2064x2752, portrait)
+  pick_device.py iphone-duo < simctl.json -> iPhone Duo on an iOS 27.1 runtime (no other version: the probe's fold helper is proven there)
   pick_device.py --selftest
 
 Prints one line, tab separated: <runtime identifier> <runtime name> <device type identifier> <device type name>. Exit 1 when the
@@ -42,6 +43,14 @@ def pick(data, device):
                 t = cands[0]
                 return r["identifier"], r["name"], t["identifier"], t["name"]
         return None
+    if device == "iphone-duo":
+        for r in runtimes:
+            if version(r)[:2] != (27, 1):
+                continue
+            for t in r.get("supportedDeviceTypes", []):
+                if t.get("name") == "iPhone Duo":
+                    return r["identifier"], r["name"], t["identifier"], t["name"]
+        return None
     return None
 
 
@@ -55,8 +64,12 @@ def selftest():
     m5 = {"identifier": "com.apple.CoreSimulator.SimDeviceType.iPad-Pro-13-inch-M5-8GB", "name": "iPad Pro 13-inch (M5)"}
     air = {"identifier": "com.apple.CoreSimulator.SimDeviceType.iPad-Air-13-inch-M3", "name": "iPad Air 13-inch (M3)"}
     data = {"runtimes": [rt("18.5", [ip16, m4]), rt("26.0", [ip17, ip16, m4, m5, air]), {**rt("27.0", [ip17]), "isAvailable": False}]}
+    duo = {"identifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-Duo", "name": "iPhone Duo"}
+    folds = {"runtimes": [rt("27.2", [duo]), rt("27.1", [duo])]}
     bad = 0
     for label, got, want in (
+        ("iphone-duo takes 27.1, not the newer runtime", pick(folds, "iphone-duo"), ("com.apple.CoreSimulator.SimRuntime.iOS-27-1", "iOS 27.1", duo["identifier"], "iPhone Duo")),
+        ("a runner with no 27.1 Duo gives None", pick({"runtimes": [rt("27.2", [duo])]}, "iphone-duo"), None),
         ("iphone-69 takes the iPhone 17 on the newest available runtime", pick(data, "iphone-69"), ("com.apple.CoreSimulator.SimRuntime.iOS-26-0", "iOS 26.0", IPHONE_WANTED[0], "iPhone 17 Pro Max")),
         ("ipad-13 takes the newest chip name", pick(data, "ipad-13"), ("com.apple.CoreSimulator.SimRuntime.iOS-26-0", "iOS 26.0", m5["identifier"], m5["name"])),
         ("a runner with no 13-inch iPad gives None", pick({"runtimes": [rt("26.0", [ip17, air])]}, "ipad-13"), None),

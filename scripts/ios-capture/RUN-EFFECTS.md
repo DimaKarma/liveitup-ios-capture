@@ -36,6 +36,15 @@ Totals, with the artist-events calls only (the writing ones): **Lakeview 2, John
 Planned set after the audit (fr-CA ships from `fr`): two ladder runs (iPhone and iPad, English), one full pilot (iPhone, English), six
 required runs (iPhone and iPad times en, es, fr): at most **18 Lakeview, 9 John Scofield, 9 TWRP** artist-events calls in all, before any retake.
 
+### The iPhone Duo probe (flows `duo-a`, `duo-b`)
+
+`duo-a` (no `allow_effects`): a reader's Home load after the city, the city search, the app's anonymous counters. No artist page, no
+artist-events call, nothing is starred or saved.
+
+`duo-b` (needs `allow_effects` and a same-day `facts.env`): the show and artist pages of Lakeview (1 artist-events call), the show saved
+on the simulator only, the three store artists starred (the Favourites screen asks each once), and one of them, Lakeview, opened from
+Favourites (at most 1 more). So Lakeview 2 or 3, John Scofield 1, TWRP 1. Before and after: section 3 and section 4, as for a full run.
+
 ## 2. Gates the script enforces
 
 - `ladder` rungs 5 to 8 and every `full-*` mode refuse to start unless the workflow input `allow_effects` is `true`.

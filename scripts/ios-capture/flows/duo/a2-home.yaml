@@ -1,0 +1,4 @@
+# Duo probe, walked on the CLOSED phone (duo-probe.sh takes the pictures). Home with the near-you list.
+appId: events.liveitup.app
+---
+- runFlow: ../_state/home-ready.yaml

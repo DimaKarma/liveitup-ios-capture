@@ -1,0 +1,11 @@
+# Duo probe, walked on the CLOSED phone (duo-probe.sh takes the pictures). My shows, empty.
+appId: events.liveitup.app
+---
+- runFlow: ../_lib/nav-home.yaml
+- tapOn:
+    id: open-my-shows
+- extendedWaitUntil:
+    notVisible: '${S_SEARCH_BOX}|${S_SEARCH_PH}'
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000

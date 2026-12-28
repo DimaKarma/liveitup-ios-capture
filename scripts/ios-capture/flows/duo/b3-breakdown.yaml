@@ -1,0 +1,10 @@
+# Duo probe, walked on the CLOSED phone (duo-probe.sh takes the pictures). The trip breakdown. No button that opens a seller is tapped.
+appId: events.liveitup.app
+---
+- runFlow: ../_lib/tap-breakdown.yaml
+- extendedWaitUntil:
+    visible:
+      id: trip-sheet-close
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 3000

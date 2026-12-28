@@ -34,7 +34,7 @@ ALLOWED_TAP_TEXT = {
 }
 ALLOWED_TAP_ID = {
     "plan-trip-button", "ticket-bar-total", "trip-sheet-close", "my-shows-save", "plan-city-input", "plan-show",
-    "dates-chip", "day-${PLAN_FROM_DAY}", "day-${PLAN_TO_DAY}", "day-2026-12-12", "day-2026-12-16", "day-2027-01-15",
+    "open-my-shows", "my-shows-row-open-${EVENT_ID}", "dates-chip", "day-${PLAN_FROM_DAY}", "day-${PLAN_TO_DAY}", "day-2026-12-12", "day-2026-12-16", "day-2027-01-15",
 }
 ALLOWED_INPUT = {"${CITY}", "${QUERY}", "${SEARCH_Q}"}
 ALLOWED_QUERY_VALUES = {"lakeview", "john scofield", "twrp"}

@@ -1,0 +1,5 @@
+# Duo probe, walked on the CLOSED phone (duo-probe.sh takes the pictures). First launch, Manual New York, Home quiet.
+appId: events.liveitup.app
+---
+- runFlow: ../_state/city.yaml
+- runFlow: ../_state/home-ready.yaml

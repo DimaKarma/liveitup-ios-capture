@@ -1,0 +1,4 @@
+# Duo probe, walked on the CLOSED phone (duo-probe.sh takes the pictures). The artist page through the store show.
+appId: events.liveitup.app
+---
+- runFlow: ../_state/chain-open.yaml

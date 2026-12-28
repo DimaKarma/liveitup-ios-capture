@@ -1,0 +1,11 @@
+# Duo probe, walked on the CLOSED phone (duo-probe.sh takes the pictures). The plan sheet over Home.
+appId: events.liveitup.app
+---
+- runFlow: ../_lib/nav-home.yaml
+- tapOn:
+    id: dates-chip
+- extendedWaitUntil:
+    visible: '${S_PLAN_SHEET_TITLE}'
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 3000

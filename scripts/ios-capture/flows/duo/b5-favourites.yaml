@@ -1,0 +1,13 @@
+# Duo probe, walked on the CLOSED phone (duo-probe.sh takes the pictures). Three artists starred, one opened from Favourites.
+appId: events.liveitup.app
+---
+- runFlow: ../_state/favourites.yaml
+- tapOn:
+    text: '${ARTIST_NAME}.*'
+    index: 0
+- extendedWaitUntil:
+    visible: '${S_TOTAL_EST}'
+    timeout: 60000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000

@@ -1,0 +1,10 @@
+# Duo probe, walked on the CLOSED phone (duo-probe.sh takes the pictures). The show page from Plan trip.
+appId: events.liveitup.app
+---
+- runFlow: ../_lib/tap-plan-trip.yaml
+- extendedWaitUntil:
+    visible:
+      id: ticket-bar-total
+    timeout: 90000
+- waitForAnimationToEnd:
+    timeout: 3000

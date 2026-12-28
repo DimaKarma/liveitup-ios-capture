@@ -1,0 +1,22 @@
+# Duo probe, walked on the CLOSED phone (duo-probe.sh takes the pictures). The show saved, then opened from My shows.
+appId: events.liveitup.app
+---
+- runFlow: ../_lib/close-sheet.yaml
+- runFlow: ../_lib/tap-save.yaml
+- runFlow: ../_lib/dismiss-offers.yaml
+- runFlow: ../_lib/nav-home.yaml
+- tapOn:
+    id: open-my-shows
+- extendedWaitUntil:
+    notVisible: '${S_SEARCH_BOX}|${S_SEARCH_PH}'
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    id: my-shows-row-open-${EVENT_ID}
+- extendedWaitUntil:
+    visible:
+      id: ticket-bar-total
+    timeout: 90000
+- waitForAnimationToEnd:
+    timeout: 3000

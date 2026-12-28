@@ -99,7 +99,11 @@ collect_diagnostics() {
   [ -d "$HOME/.maestro/tests" ] && cp -R "$HOME/.maestro/tests" "$OUT_DIR/diagnostics/maestro-tests"
   if [ -n "$UDID" ] && [ "$SIM_STARTED" = "1" ]; then
     # A last frame is evidence even when the flow failed.
-    xcrun simctl io "$UDID" screenshot --type=png "$OUT_DIR/diagnostics/last-frame.png" > /dev/null 2>&1
+    if [ "${IN_DEVICE:-}" = "iphone-duo" ] && type duo_hinge > /dev/null 2>&1; then
+      duo_hinge screenshot "$OUT_DIR/diagnostics/last-frame.png" > /dev/null 2>&1 # a foldable needs the display named
+    else
+      xcrun simctl io "$UDID" screenshot --type=png "$OUT_DIR/diagnostics/last-frame.png" > /dev/null 2>&1
+    fi
     xcrun simctl status_bar "$UDID" clear > /dev/null 2>&1
     xcrun simctl shutdown "$UDID" > /dev/null 2>&1
   fi
@@ -126,12 +130,13 @@ write_manifest() {
 log "validating inputs"
 URL="${IN_ARTIFACT_URL:-}"
 SHA="${IN_ARTIFACT_SHA256:-}"
-[[ "$URL" =~ ^https://expo\.dev/artifacts/eas/[A-Za-z0-9._-]+\.tar\.gz$ ]] || die "secret IOS_SIM_ARTIFACT_URL is missing or does not match https://expo.dev/artifacts/eas/<name>.tar.gz"
+# The Duo probe takes the kept build only and gets no secret; every other device still needs the secret URL.
+[ "${IN_DEVICE:-}" = "iphone-duo" ] || [[ "$URL" =~ ^https://expo\.dev/artifacts/eas/[A-Za-z0-9._-]+\.tar\.gz$ ]] || die "secret IOS_SIM_ARTIFACT_URL is missing or does not match https://expo.dev/artifacts/eas/<name>.tar.gz"
 [[ "$SHA" =~ ^[0-9a-f]{64}$ ]] || die "artifact_sha256 must be 64 lowercase hex characters"
 [[ "${IN_EXPECT_VERSION:-}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "expect_version must look like 1.5.2"
-case "${IN_DEVICE:-}" in iphone-69 | ipad-13) ;; *) die "device not in allowlist: iphone-69 ipad-13" ;; esac
+case "${IN_DEVICE:-}" in iphone-69 | ipad-13 | iphone-duo) ;; *) die "device not in allowlist: iphone-69 ipad-13 iphone-duo" ;; esac
 case "${IN_LANG:-}" in en | es | fr | de) ;; *) die "lang not in allowlist: en es fr de (fr-CA ships from the fr captures)" ;; esac
-case "${IN_FLOW:-}" in discover | 00-pilot-city-home | discover-ladder | full-frames | full-video | site-pairs) ;; *) die "flow not in allowlist: discover 00-pilot-city-home discover-ladder full-frames full-video site-pairs" ;; esac
+case "${IN_FLOW:-}" in discover | 00-pilot-city-home | discover-ladder | full-frames | full-video | site-pairs | duo-a | duo-b) ;; *) die "flow not in allowlist: discover 00-pilot-city-home discover-ladder full-frames full-video site-pairs duo-a duo-b" ;; esac
 IN_LADDER_MAX="${IN_LADDER_MAX:-4}"
 [[ "$IN_LADDER_MAX" =~ ^[1-8]$ ]] || die "ladder_max must be a digit from 1 to 8"
 IN_ALLOW_EFFECTS="${IN_ALLOW_EFFECTS:-false}"
@@ -145,6 +150,9 @@ fi
 if [ "$IN_FLOW" = "site-pairs" ] && { [ "$IN_LANG" != "en" ] || [ "$IN_DEVICE" != "iphone-69" ]; }; then
   die "flow site-pairs runs with device=iphone-69 and lang=en only"
 fi
+case "$IN_FLOW" in duo-*) [ "${IN_DEVICE}" = "iphone-duo" ] && [ "$IN_LANG" = "en" ] || die "flow $IN_FLOW runs with device=iphone-duo and lang=en only" ;;
+  *) [ "${IN_DEVICE}" != "iphone-duo" ] || die "device iphone-duo runs the flows duo-a and duo-b only" ;;
+esac
 # Language and region are separate (audit F5): the region is US in every run so the app's currency is USD. The simulator's own system
 # language stays English, so the system 'Open in Live it UP?' dialog says 'Open'.
 case "$IN_LANG" in
@@ -156,12 +164,13 @@ esac
 case "$IN_DEVICE" in
   iphone-69) PLAN_PRESET=0 ;;
   ipad-13) PLAN_PRESET=1 ;; # the plan is set before the chain on iPad (flows/g1b-plan-first.yaml)
+  iphone-duo) PLAN_PRESET=0 ;;
 esac
 
 # Does this run touch production beyond a reader's Home load? (RUN-EFFECTS.md) Then it needs the written switch AND today's shoot-day facts.
 EFFECT_RUN=0
 case "$IN_FLOW" in
-  full-frames | full-video | site-pairs) EFFECT_RUN=1 ;;
+  full-frames | full-video | site-pairs | duo-b) EFFECT_RUN=1 ;;
   discover-ladder) if [ "$IN_LADDER_MAX" -ge 5 ]; then EFFECT_RUN=1; fi ;;
 esac
 FACTS_MODE=""
@@ -219,9 +228,15 @@ ART_DIR="$WORK_DIR/artifact"
 APP_DIR="$WORK_DIR/app"
 rm -rf "$ART_DIR" "$APP_DIR"
 mkdir -p "$ART_DIR" "$APP_DIR"
-log "downloading the app artifact"
-curl --fail --silent --show-error --location --retry 3 --retry-delay 5 --proto '=https' --max-time 600 \
-  --output "$ART_DIR/app.tar.gz" "$URL" || die "artifact download failed"
+if [ -s "${IN_ARTIFACT_FILE:-}" ]; then
+  log "using the kept app artifact"
+  cp "$IN_ARTIFACT_FILE" "$ART_DIR/app.tar.gz" || die "the kept artifact cannot be copied"
+else
+  [ "$IN_DEVICE" != "iphone-duo" ] || die "no kept build $SHA.tar.gz in the draft release sim-build"
+  log "downloading the app artifact"
+  curl --fail --silent --show-error --location --retry 3 --retry-delay 5 --proto '=https' --max-time 600 \
+    --output "$ART_DIR/app.tar.gz" "$URL" || die "artifact download failed"
+fi
 ACTUAL_SHA="$(shasum -a 256 "$ART_DIR/app.tar.gz" | awk '{print $1}')"
 log "artifact size $(stat -f%z "$ART_DIR/app.tar.gz") bytes, sha256 $ACTUAL_SHA"
 [ "$ACTUAL_SHA" = "$SHA" ] || die "artifact sha256 mismatch (expected $SHA)"
@@ -278,7 +293,8 @@ xcrun simctl boot "$UDID" || die "simctl boot failed"
 SIM_STARTED=1
 xcrun simctl bootstatus "$UDID" -b || die "simctl bootstatus failed"
 xcrun simctl ui "$UDID" appearance light
-xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularMode active --cellularBars 4 --wifiBars 3
+xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularMode active --cellularBars 4 --wifiBars 3 \
+  || [ "$IN_DEVICE" = "iphone-duo" ] || die "simctl status_bar override failed"
 xcrun simctl install "$UDID" "$APP_PATH" || die "simctl install failed"
 # Reset every permission so the first-run state is the same on every run (PLAN-v2 item 3). A failure stops the run.
 xcrun simctl privacy "$UDID" reset all "$BUNDLE_ID" || die "simctl privacy reset all failed (see the line above)"
@@ -342,6 +358,11 @@ check_sizes() {
 
 # ---- 8. flow --------------------------------------------------------------------------------------------
 case "$IN_FLOW" in
+  duo-a | duo-b)
+    # shellcheck source=duo-probe.sh
+    . "$SCRIPT_DIR/duo-probe.sh"
+    ;;
+
   discover)
     # Read-only: no taps. Dump what the app exposes so the flows can be checked against facts.
     FLOW_FILE="$SCRIPT_DIR/flows/discover.yaml"

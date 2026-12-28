@@ -16,12 +16,13 @@ on:
         type: string
         default: '1.5.2'
       device:
-        description: 'Device frame: iphone-69 = iPhone 17 Pro Max 1320x2868, ipad-13 = iPad Pro 13-inch 2064x2752 portrait'
+        description: 'Device frame: iphone-69 = iPhone 17 Pro Max 1320x2868, ipad-13 = iPad Pro 13-inch 2064x2752 portrait; iphone-duo = the Duo probe (flows duo-a, duo-b; English; job duo)'
         required: true
         type: choice
         options:
           - iphone-69
           - ipad-13
+          - iphone-duo
         default: iphone-69
       lang:
         description: 'App language (region is always US). fr-CA ships from the fr captures'
@@ -34,7 +35,7 @@ on:
           - de
         default: en
       flow:
-        description: 'discover = no taps; discover-ladder = rungs 1..ladder_max; 00-pilot-city-home = pilot; full-frames / full-video = the whole scenario; site-pairs = website light+dark pairs (iphone-69, en)'
+        description: 'discover = no taps; discover-ladder = rungs 1..ladder_max; 00-pilot-city-home = pilot; full-frames / full-video = the whole scenario; site-pairs = website light+dark pairs (iphone-69, en); duo-a, duo-b = the iPhone Duo probe (device iphone-duo only)'
         required: true
         type: choice
         options:
@@ -44,6 +45,8 @@ on:
           - full-frames
           - full-video
           - site-pairs
+          - duo-a
+          - duo-b
         default: discover
       ladder_max:
         description: 'discover-ladder only: last rung to run (1-8). Rungs 5 and up call the artist-events endpoint (needs allow_effects)'
@@ -60,7 +63,7 @@ on:
           - '8'
         default: '4'
       allow_effects:
-        description: 'Written switch for production effects (artist-events calls): needed by full-frames, full-video and ladder rungs 5+. Needs facts.env of TODAY (UTC)'
+        description: 'Written switch for production effects (artist-events calls): needed by full-frames, full-video, duo-b and ladder rungs 5+. Needs facts.env of TODAY (UTC)'
         required: true
         type: boolean
         default: false
@@ -111,6 +114,7 @@ jobs:
   capture:
     name: capture (${{ inputs.device }}, ${{ inputs.lang }}, ${{ inputs.flow }})
     needs: lint
+    if: ${{ inputs.device != 'iphone-duo' }}
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 40
     steps:
@@ -137,6 +141,75 @@ jobs:
           OUT_DIR: ${{ runner.temp }}/capture-out
           WORK_DIR: ${{ runner.temp }}/capture-work
         run: bash scripts/ios-capture/run-capture.sh
+
+      - name: Upload captures and diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ios-sim-capture-${{ github.run_id }}-${{ inputs.device }}-${{ inputs.lang }}-${{ inputs.flow }}
+          path: ${{ runner.temp }}/capture-out
+          retention-days: 3
+          if-no-files-found: warn
+
+  # The iPhone Duo probe. Its own job: it runs third-party code (the fold helper), so no step here reads a repository secret, and the only
+  # step that gets the token is the one that reads the draft release. The app build comes from that release alone.
+  duo:
+    name: duo (${{ inputs.flow }})
+    needs: lint
+    if: ${{ inputs.device == 'iphone-duo' }}
+    runs-on: xcode-27
+    timeout-minutes: 55
+    # A draft release is visible only with write access; the job only reads.
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout the capture scripts only
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ios-capture
+          sparse-checkout-cone-mode: true
+
+      - name: Self-test of the probe checks
+        working-directory: scripts/ios-capture
+        run: |
+          bash -n duo-probe.sh
+          python3 -I tools/duo_check.py --selftest
+
+      - name: Fetch the kept app build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IN_ARTIFACT_SHA256: ${{ inputs.artifact_sha256 }}
+        run: |
+          case "$IN_ARTIFACT_SHA256" in *[!0-9a-f]*|'') echo "bad sha256 input"; exit 1;; esac
+          mkdir -p "$RUNNER_TEMP/kept"
+          gh release download sim-build -R "$GITHUB_REPOSITORY" --pattern "$IN_ARTIFACT_SHA256.tar.gz" --output "$RUNNER_TEMP/kept/app.tar.gz"
+
+      - name: Fetch the fold helper at its pinned commit
+        env:
+          HINGE_COMMIT: 8dd901d7042e2235d94ec0476f027571147d4c10
+        run: |
+          git init -q "$RUNNER_TEMP/hinge"
+          git -C "$RUNNER_TEMP/hinge" fetch -q --depth 1 https://github.com/artemnovichkov/hinge.git "$HINGE_COMMIT"
+          git -C "$RUNNER_TEMP/hinge" -c advice.detachedHead=false checkout -q FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/hinge" rev-parse HEAD)" = "$HINGE_COMMIT"
+
+      - name: Run the probe
+        env:
+          IN_ARTIFACT_FILE: ${{ runner.temp }}/kept/app.tar.gz
+          IN_ARTIFACT_SHA256: ${{ inputs.artifact_sha256 }}
+          IN_EXPECT_VERSION: ${{ inputs.expect_version }}
+          IN_DEVICE: ${{ inputs.device }}
+          IN_LANG: ${{ inputs.lang }}
+          IN_FLOW: ${{ inputs.flow }}
+          IN_ALLOW_EFFECTS: ${{ inputs.allow_effects }}
+          IN_HINGE_DIR: ${{ runner.temp }}/hinge
+          DEADLINE_SECS: '3000'
+          OUT_DIR: ${{ runner.temp }}/capture-out
+          WORK_DIR: ${{ runner.temp }}/capture-work
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.1.app
+          bash scripts/ios-capture/run-capture.sh
 
       - name: Upload captures and diagnostics
         if: always()

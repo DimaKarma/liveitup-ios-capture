@@ -1,0 +1,6 @@
+# Duo probe, walked on the CLOSED phone (duo-probe.sh takes the pictures). First launch, Manual New York; ends on Settings.
+appId: events.liveitup.app
+---
+- runFlow: ../_state/city.yaml
+- waitForAnimationToEnd:
+    timeout: 3000
