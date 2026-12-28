@@ -113,6 +113,9 @@ jobs:
     needs: lint
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 40
+    # A draft release is visible only with write access, so this job (and no other) asks for it; it only reads.
+    permissions:
+      contents: write
     steps:
       - name: Checkout the capture scripts only
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -121,12 +124,25 @@ jobs:
           sparse-checkout: scripts/ios-capture
           sparse-checkout-cone-mode: true
 
+      - name: Fetch the kept app build
+        # EAS deletes a build file after 14 days (ee837837 went on 2026-12-25). When the draft release sim-build holds a file named by the
+        # wanted sha256, that file is used; without one the run downloads from the secret URL as before. The sha256 check stays the same.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IN_ARTIFACT_SHA256: ${{ inputs.artifact_sha256 }}
+        run: |
+          case "$IN_ARTIFACT_SHA256" in *[!0-9a-f]*|'') echo "bad sha256 input"; exit 1;; esac
+          mkdir -p "$RUNNER_TEMP/kept"
+          gh release download sim-build -R "$GITHUB_REPOSITORY" --pattern "$IN_ARTIFACT_SHA256.tar.gz" --output "$RUNNER_TEMP/kept/app.tar.gz" \
+            || echo "no kept build with this sha256"
+
       - name: Run capture
         # Inputs reach the script only through env, never through ${{ }} inside the script text.
         # The script stops itself after DEADLINE_SECS (default 2100 s), five minutes before this job's own timeout, so the upload below runs.
         env:
           # The build URL is a repository secret so it never shows in a public run log (GitHub masks secrets).
           IN_ARTIFACT_URL: ${{ secrets.IOS_SIM_ARTIFACT_URL }}
+          IN_ARTIFACT_FILE: ${{ runner.temp }}/kept/app.tar.gz
           IN_ARTIFACT_SHA256: ${{ inputs.artifact_sha256 }}
           IN_EXPECT_VERSION: ${{ inputs.expect_version }}
           IN_DEVICE: ${{ inputs.device }}

@@ -219,9 +219,14 @@ ART_DIR="$WORK_DIR/artifact"
 APP_DIR="$WORK_DIR/app"
 rm -rf "$ART_DIR" "$APP_DIR"
 mkdir -p "$ART_DIR" "$APP_DIR"
-log "downloading the app artifact"
-curl --fail --silent --show-error --location --retry 3 --retry-delay 5 --proto '=https' --max-time 600 \
-  --output "$ART_DIR/app.tar.gz" "$URL" || die "artifact download failed"
+if [ -s "${IN_ARTIFACT_FILE:-}" ]; then
+  log "using the kept app artifact"
+  cp "$IN_ARTIFACT_FILE" "$ART_DIR/app.tar.gz" || die "the kept artifact cannot be copied"
+else
+  log "downloading the app artifact"
+  curl --fail --silent --show-error --location --retry 3 --retry-delay 5 --proto '=https' --max-time 600 \
+    --output "$ART_DIR/app.tar.gz" "$URL" || die "artifact download failed"
+fi
 ACTUAL_SHA="$(shasum -a 256 "$ART_DIR/app.tar.gz" | awk '{print $1}')"
 log "artifact size $(stat -f%z "$ART_DIR/app.tar.gz") bytes, sha256 $ACTUAL_SHA"
 [ "$ACTUAL_SHA" = "$SHA" ] || die "artifact sha256 mismatch (expected $SHA)"
