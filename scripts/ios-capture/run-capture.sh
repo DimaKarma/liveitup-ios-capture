@@ -43,6 +43,7 @@ LOCALE=""
 FACT_SHOOT_DAY=""
 FACT_RELEASE_DAY=""
 FACT_MARGIN_DAYS=""
+FACT_SHOW_DAYS=""
 FACT_EVENT_ID=""
 FACT_ARTIST_NAME=""
 FACT_CITY=""
@@ -183,7 +184,7 @@ while IFS= read -r line; do
       [[ "$key" =~ ^[A-Z_]+$ ]] || die "bad fact key"
       printf -v "FACT_$key" '%s' "$val"
       case "$key" in
-        SHOOT_DAY | RELEASE_DAY | MARGIN_DAYS) ;;
+        SHOOT_DAY | RELEASE_DAY | MARGIN_DAYS | SHOW_DAYS) ;;
         *) FACT_ARGS+=(-e "$kv") ;;
       esac
       ;;
@@ -507,7 +508,7 @@ case "$IN_FLOW" in
     fi
     need_time 90 "the frame check"
     python3 -I "$TOOLS/check_frames.py" --dir "$SHOTS_DIR" --device "$IN_DEVICE" --lang "$IN_LANG" \
-      --release-day "$FACT_RELEASE_DAY" --shoot-day "$FACT_SHOOT_DAY" --margin "$FACT_MARGIN_DAYS" --out "$OUT_DIR/frames-report.json" \
+      --release-day "$FACT_RELEASE_DAY" --shoot-day "$FACT_SHOOT_DAY" --margin "$FACT_MARGIN_DAYS" --show-days "$FACT_SHOW_DAYS" --out "$OUT_DIR/frames-report.json" \
       --frames "$SITE_FRAMES" || die "frame check failed: sizes, dates or text (see frames-report.json and ocr/)"
     ;;
 
@@ -560,7 +561,7 @@ case "$IN_FLOW" in
     fi
     need_time 60 "the frame check"
     python3 -I "$TOOLS/check_frames.py" --dir "$SHOTS_DIR" --device "$IN_DEVICE" --lang "$IN_LANG" \
-      --release-day "$FACT_RELEASE_DAY" --shoot-day "$FACT_SHOOT_DAY" --margin "$FACT_MARGIN_DAYS" --out "$OUT_DIR/frames-report.json" \
+      --release-day "$FACT_RELEASE_DAY" --shoot-day "$FACT_SHOOT_DAY" --margin "$FACT_MARGIN_DAYS" --show-days "$FACT_SHOW_DAYS" --out "$OUT_DIR/frames-report.json" \
       || die "frame check failed: sizes, dates or text (see frames-report.json and ocr/)"
     ;;
 esac

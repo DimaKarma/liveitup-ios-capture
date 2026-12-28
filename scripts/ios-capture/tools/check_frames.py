@@ -1,7 +1,7 @@
 """Checks the raw PNG frames of a capture run (audit F6 and F7). Stdlib only, plus the `tesseract` program for the OCR pass.
 
   check_frames.py --dir <shots> --device iphone-69|ipad-13 --lang en|es|fr|de --release-day YYYY-MM-DD --shoot-day YYYY-MM-DD
-                  --margin 28 --out <report.json> [--sizes-only] [--frames c1,c2,... (required frame ids; default the store set)]
+                  --margin 28 --out <report.json> [--sizes-only] [--frames c1,c2,... (required frame ids; default the store set)] [--show-days YYYY-MM-DD,...]
   check_frames.py --selftest
 
 What it asserts (every failure is printed and the exit code is 1; "could not look" is a failure too, never a pass):
@@ -171,7 +171,26 @@ def ocr(path):
     return out.stdout, ""
 
 
-def check_text(fid, text, shoot, floor):
+WEEKDAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+
+
+def show_day(line, raw, d, show_days):
+    """A month-day without a year is read by resolve() as the nearest one, so a show more than six months ahead becomes last summer's (run
+    52215752580). Two lines settle the year by themselves: 'Depart: July 24', at most 3 days before a show day of facts.env, is that show's
+    flight; 'Sat 10 Jul' with the weekday of the show day is that show. Every other date keeps the nearest reading."""
+    low = line.lower()
+    before = low[:low.find(raw.lower())].rstrip(" ,.")
+    for show in show_days:
+        for back in range(4) if "depart" in low else ():
+            c = show - datetime.timedelta(days=back)
+            if (c.month, c.day) == (d.month, d.day):
+                return c
+        if (show.month, show.day) == (d.month, d.day) and before.endswith(WEEKDAYS[show.weekday()]):
+            return show
+    return d
+
+
+def check_text(fid, text, shoot, floor, show_days=()):
     """-> (problems, notes, dates) for the OCR text of one frame."""
     problems, notes = [], []
     for rx, label in FORBIDDEN_ALL + FORBIDDEN_BY_FRAME.get(fid, []):
@@ -181,6 +200,7 @@ def check_text(fid, text, shoot, floor):
         if not rx.search(text):
             problems.append("%s: expected text not found by OCR: %s" % (fid, label))
     found, exempt = scan_dates(text, shoot)
+    found = [(line, raw, d if re.search(r"20\d\d", raw) else show_day(line, raw, d, show_days)) for line, raw, d in found]
     for line, raw, d in found:
         if d < floor:
             problems.append("%s: date %s (read as %s) is before the floor %s: line %r" % (fid, raw, d, floor, line[:80]))
@@ -220,6 +240,7 @@ def run(args):
         shoot = datetime.date.fromisoformat(args["shoot_day"])
         release = datetime.date.fromisoformat(args["release_day"])
         floor = release + datetime.timedelta(days=int(args["margin"]))
+        show_days = [datetime.date.fromisoformat(x) for x in args.get("show_days", "").split(",") if x]
         out_dir = os.path.join(os.path.dirname(os.path.abspath(args["out"])), "ocr")
         os.makedirs(out_dir, exist_ok=True)
         for n in names:
@@ -233,7 +254,7 @@ def run(args):
                 continue
             with open(os.path.join(out_dir, n[:-4] + ".txt"), "w", encoding="utf-8", newline="\n") as f:
                 f.write(text)
-            p, nt, dates = check_text(fid, text, shoot, floor)
+            p, nt, dates = check_text(fid, text, shoot, floor, show_days)
             problems += ["%s: %s" % (n, x) for x in p]
             notes += nt
             frames[n]["ocr"] = "ran"
@@ -284,6 +305,16 @@ def selftest():
     expect(dates("mar 16 feb")[0] == ["2027-02-16"], "es weekday 'mar' is not March: mar 16 feb -> 2027-02-16 only")
     expect(dates("Dec 5")[0] == ["2026-12-05"], "a past month-day stays past (Dec 5 read as 2026-12-05)")
     expect(dates("Dec 5")[0][0] < floor.isoformat(), "past date is below the floor (negative control)")
+    w, wf, show = datetime.date(2026, 12, 28), datetime.date(2027, 1, 25), [datetime.date(2027, 7, 24)]
+    def low(text, days):
+        return [x for x in check_text("c2", text, w, wf, days)[0] if "before the floor" in x]
+    expect(low("Depart: July 24", []) != [], "without show days a yearless July 24 read in December is last summer's (the old reading)")
+    expect(low("Depart: July 24", show) == [] and low("Depart: July 21", show) == [], "a Depart line 0 to 3 days before the show is that show's flight")
+    expect(low("Depart: July 25", show) != [] and low("Depart: July 20", show) != [], "a Depart line outside the 3 days is still flagged")
+    expect(low("Sat July 24 Some Band", show) == [], "the weekday of the show day settles the year (24 July is a Saturday in 2027)")
+    expect(low("Fri July 24 Some Band", show) != [], "last year's weekday is still flagged (24 July was a Friday in 2026)")
+    expect(low("July 24 Some Band", show) != [], "the same month-day with no weekday and no Depart is still flagged")
+    expect(low("Depart: July 24, 2026", show) != [], "a Depart line with last year's date written out is still flagged")
     expect(dates("Rates as of Dec 5")[1] == 1 and dates("Rates as of Dec 5")[0] == [], "the rate footnote is exempt, not lost")
     expect(dates("9:41AM Sat Dec 5 all > (2)")[0] == [] and dates("9:41AM Sat Dec 5")[1] == 1, "the iPad status bar date is exempt, not lost")
     expect(dates("Sat Dec 5 Some Band")[0] == ["2026-12-05"], "an event line with a date but no 9:41 clock is not exempt")
