@@ -40,9 +40,14 @@ appId: events.liveitup.app
       text: 'Trip costs estimated in USD.*'
     direction: DOWN
     timeout: 30000
+# The footnote counts as visible while it is still behind the ticket bar (run 50548445070 did not scroll at all): one slow scroll more, so
+# that the whole estimate card ends above the bar with its heading still on the screen.
+- runFlow: ../_rec-scroll-down.yaml
 - extendedWaitUntil:
     notVisible: '${S_CALCULATING}'
     timeout: 60000
+- assertVisible: 'Trip costs estimated in USD.*'
+- assertVisible: '(?i).*Trip estimate.*'
 - assertVisible: '${S_PRICE_TBA}'
 - assertNotVisible: '${S_TOTAL_EST}'
 - assertNotVisible: '${S_WHOLE_TRIP}'

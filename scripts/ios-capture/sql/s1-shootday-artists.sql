@@ -2,7 +2,7 @@
 -- Every row must have margin_ok = true and withdrawn = false. same_name_rows > 1 means a namesake exists: read the ids before the run.
 -- The two literals marked below must equal RELEASE_DAY and MARGIN_DAYS in facts.env: tools/check_facts.py --live compares them.
 with p as (
-  select date '2026-12-20' as release_day,  -- RELEASE_DAY
+  select date '2026-12-28' as release_day,  -- RELEASE_DAY
          28 as margin_days                  -- MARGIN_DAYS
 ), named as (
   select a.id, a.canonical_name,
@@ -28,7 +28,7 @@ select up.canonical_name, up.artist_id, up.same_name_rows, up.role, up.event_id,
        up.venue, up.city, up.country_code, up.price_min, up.price_max, up.price_currency, up.rn, up.n_upcoming,
        (up.local_date - p.release_day) as days_after_release,
        (up.local_date - p.release_day) >= p.margin_days as margin_ok,
-       (up.event_id::text = 'ad00df11-338f-5dab-8921-4a229fa04871') as is_store_show
+       (up.event_id::text = '209258a8-fd42-510f-aec4-fa676e8e4825') as is_store_show
   from up cross join p
  where up.rn <= 3
  order by up.canonical_name, up.artist_id, up.rn
