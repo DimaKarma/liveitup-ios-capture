@@ -2,6 +2,8 @@
 
   duo_check.py picture <png> <pose>   exit 1 when the picture has the wrong size for the pose or is black; pose is
                                       closed | open-landscape | open-portrait
+  duo_check.py tree <hierarchy.json> <pose> [closed.json]   exit 2 when no app window can be read; exit 1 when the app is not in front,
+                                      an open window equals the closed one, or the UI did not turn for open-portrait
   duo_check.py strips <folder>        reads <screen>-<pose>.hierarchy.json and lists what stands in the strip iOS keeps for itself
   duo_check.py --selftest
 
@@ -22,6 +24,8 @@ CLOSED = (1398, 2034)
 OPEN = ((2853, 2007), (2007, 2853))
 SIZES = {"closed": (CLOSED,), "open-landscape": OPEN, "open-portrait": OPEN}
 STRIPS = {"closed": ("right", 84), "open-landscape": ("right", 84), "open-portrait": ("top", 82)}
+APP_NAME = "Live it UP"
+CLOSED_WINDOW = (466, 678)  # points, used only when the closed dump of the same screen cannot be read
 DARK = 16          # a pixel is near-black when its red, green and blue are all below this
 LIT_SHARE = 0.01   # a picture is black when no more than this share of its pixels is brighter
 
@@ -136,16 +140,51 @@ def label(node):
     return " | ".join(seen)[:90]
 
 
-def under_strip(tree, pose):
-    """-> ((window width, height), [(share under the strip, label, bounds)]). The window is the first node that starts at 0,0."""
-    window = None
-    for node in walk(tree):
+def app_node(tree):
+    """The foreground app of a Maestro iOS dump: the root is 0x0 there, and its first sized child is the app (or SpringBoard)."""
+    for node in [tree] + list(tree.get("children") or []):
         b = bounds(node)
-        if b and b[0] == 0 and b[1] == 0 and b[2] > 0 and b[3] > 0:
-            window = (b[2], b[3])
-            break
-    if window is None:
+        if b and b[2] > b[0] and b[3] > b[1]:
+            return node
+    return None
+
+
+def read_tree(path):
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            text = f.read()
+        return json.loads(text[text.index("{"):])
+    except (OSError, ValueError):
+        return None
+
+
+def tree_problem(path, pose, closed_path=""):
+    """-> (exit code, reason). 2 = nothing to judge, 1 = the screen is not an answer, 0 = fine."""
+    tree = read_tree(path)
+    node = app_node(tree) if tree else None
+    if node is None:
+        return 2, "no readable hierarchy"
+    name = (node.get("attributes") or {}).get("accessibilityText", "")
+    if name != APP_NAME:
+        return 1, "the app in front is %r, not %r (a system screen, or the app is gone)" % (name, APP_NAME)
+    w, h = bounds(node)[2:]
+    if pose.startswith("open"):
+        other = read_tree(closed_path) if closed_path else None
+        other = app_node(other) if other else None
+        closed = bounds(other)[2:] if other else CLOSED_WINDOW
+        if (w, h) == closed:
+            return 1, "the open window equals the closed one, %dx%d" % (w, h)
+    if pose == "open-portrait" and w > h:
+        return 1, "UI did not turn: the window is %dx%d, wider than high" % (w, h)
+    return 0, ""
+
+
+def under_strip(tree, pose):
+    """-> ((window width, height), [(share under the strip, label, bounds)]). The window is the app node."""
+    node = app_node(tree)
+    if node is None:
         return None, []
+    window = bounds(node)[2:]
     side, size = STRIPS[pose]
     w, h = window
     found = []
@@ -176,11 +215,8 @@ def strips(folder):
         pose = next((p for p in STRIPS if stem.endswith("-" + p)), None)
         if pose is None:
             continue
-        with open(os.path.join(folder, name), encoding="utf-8", errors="replace") as f:
-            text = f.read()
-        try:
-            tree = json.loads(text[text.index("{"):])
-        except ValueError:
+        tree = read_tree(os.path.join(folder, name))
+        if tree is None:
             print("== %s: the hierarchy could not be read" % stem)
             continue
         window, found = under_strip(tree, pose)
@@ -250,6 +286,21 @@ def selftest():
     window, found = under_strip(n("[0,0][669,951]", "", [n("[10,20][100,60]", "top"), n("[10,200][100,260]", "low")]), "open-portrait")
     expect([w for _s, w, _b in found] == ["top"], "open portrait: only what stands in the top 82 pt")
     expect(under_strip({"attributes": {}, "children": []}, "closed") == (None, []), "no window: said, not guessed")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        def dump(name, app, box):
+            p = os.path.join(tmp, name)
+            with open(p, "w", encoding="utf-8") as f:
+                json.dump(n("[0,0][0,0]", "", [n(box, app), n("[0,0][0,0]")]), f)
+            return p
+        closed = dump("c", APP_NAME, "[0,0][466,678]")
+        wide = dump("w", APP_NAME, "[0,0][951,669]")
+        expect(tree_problem(closed, "closed") == (0, "") and tree_problem(wide, "open-landscape", closed) == (0, ""), "the app closed and wide: fine")
+        expect(tree_problem(dump("s", " ", "[0,0][951,669]"), "open-landscape", closed)[0] == 1, "SpringBoard at the open size is refused")
+        expect("equals the closed" in tree_problem(closed, "open-landscape", closed)[1], "an open window equal to the closed one is named")
+        expect("equals the closed" in tree_problem(closed, "open-portrait", os.path.join(tmp, "no"))[1], "also without the closed dump")
+        expect("UI did not turn" in tree_problem(wide, "open-portrait", closed)[1], "portrait wider than high: UI did not turn")
+        expect(tree_problem(os.path.join(tmp, "no"), "closed")[0] == 2, "a missing dump is exit 2")
     print("selftest: %d failures" % bad)
     return 1 if bad else 0
 
@@ -263,6 +314,11 @@ if __name__ == "__main__":
         if why:
             print("REFUSED %s: %s" % (os.path.basename(args[1]), why))
         sys.exit(1 if why else 0)
+    if len(args) in (3, 4) and args[0] == "tree":
+        code, why = tree_problem(*args[1:])
+        if why:
+            print(why)
+        sys.exit(code)
     if len(args) == 2 and args[0] == "strips":
         sys.exit(strips(args[1]))
-    sys.exit("usage: duo_check.py picture <png> <pose> | strips <folder> | --selftest")
+    sys.exit("usage: duo_check.py picture <png> <pose> | tree <json> <pose> [closed.json] | strips <folder> | --selftest")

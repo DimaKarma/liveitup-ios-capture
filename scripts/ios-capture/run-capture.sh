@@ -108,6 +108,7 @@ collect_diagnostics() {
     xcrun simctl shutdown "$UDID" > /dev/null 2>&1
   fi
   [ -n "$BREW_PID" ] && kill "$BREW_PID" > /dev/null 2>&1
+  type duo_strips > /dev/null 2>&1 && duo_strips
   write_manifest "$rc"
   ( cd "$OUT_DIR" && find . -type f ! -name SHA256SUMS ! -name run.log -print0 | sort -z | xargs -0 shasum -a 256 > SHA256SUMS )
   return 0
