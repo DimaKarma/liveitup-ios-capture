@@ -35,14 +35,26 @@ appId: events.liveitup.app
 - extendedWaitUntil:
     visible: '${S_PRICE_TBA}'
     timeout: 90000
-- scrollUntilVisible:
-    element:
-      text: 'Trip costs estimated in USD.*'
-    direction: DOWN
-    timeout: 30000
-# The footnote counts as visible while it is still behind the ticket bar (run 50548445070 did not scroll at all): one slow scroll more, so
-# that the whole estimate card ends above the bar with its heading still on the screen.
-- runFlow: ../_rec-scroll-down.yaml
+# The estimate card loads late, and its place decides the scroll. Loaded, its footnote stands just behind the ticket bar and counts as visible
+# (run 50548445070): one slow scroll puts the whole card above the bar. A card that was still loading made scrollUntilVisible scroll on its
+# own and the slow scroll then lost the heading (run 52207962648). So: wait for the footnote, then exactly ONE of the two scrolls.
+- extendedWaitUntil:
+    visible: 'Trip costs estimated in USD.*'
+    timeout: 60000
+    optional: true
+- runFlow:
+    when:
+      visible: 'Trip costs estimated in USD.*'
+    file: ../_rec-scroll-down.yaml
+- runFlow:
+    when:
+      notVisible: 'Trip costs estimated in USD.*'
+    commands:
+      - scrollUntilVisible:
+          element:
+            text: 'Trip costs estimated in USD.*'
+          direction: DOWN
+          timeout: 30000
 - extendedWaitUntil:
     notVisible: '${S_CALCULATING}'
     timeout: 60000
