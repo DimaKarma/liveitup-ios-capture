@@ -3,7 +3,7 @@
   duo_check.py picture <png> <pose>   exit 1 when the picture has the wrong size for the pose or is black; pose is
                                       closed | open-landscape | open-portrait
   duo_check.py tree <hierarchy.json> <pose> [closed.json]   exit 2 when no app window can be read; exit 1 when the app is not in front,
-                                      an open window equals the closed one, or the UI did not turn for open-portrait
+                                      an open window equals the closed one, open-landscape is not wider than high, or the UI did not turn for open-portrait
   duo_check.py strips <folder>        reads <screen>-<pose>.hierarchy.json and lists what stands in the strip iOS keeps for itself
   duo_check.py --selftest
 
@@ -174,6 +174,8 @@ def tree_problem(path, pose, closed_path=""):
         closed = bounds(other)[2:] if other else CLOSED_WINDOW
         if (w, h) == closed:
             return 1, "the open window equals the closed one, %dx%d" % (w, h)
+    if pose == "open-landscape" and w <= h:
+        return 1, "the window is not landscape: %dx%d on the open landscape display" % (w, h)
     if pose == "open-portrait" and w > h:
         return 1, "UI did not turn: the window is %dx%d, wider than high" % (w, h)
     return 0, ""
@@ -299,6 +301,8 @@ def selftest():
         expect(tree_problem(dump("s", " ", "[0,0][951,669]"), "open-landscape", closed)[0] == 1, "SpringBoard at the open size is refused")
         expect("equals the closed" in tree_problem(closed, "open-landscape", closed)[1], "an open window equal to the closed one is named")
         expect("equals the closed" in tree_problem(closed, "open-portrait", os.path.join(tmp, "no"))[1], "also without the closed dump")
+        tall = dump("t", APP_NAME, "[0,0][669,951]")
+        expect("not landscape" in tree_problem(tall, "open-landscape", closed)[1], "open landscape not wider than high is named")
         expect("UI did not turn" in tree_problem(wide, "open-portrait", closed)[1], "portrait wider than high: UI did not turn")
         expect(tree_problem(os.path.join(tmp, "no"), "closed")[0] == 2, "a missing dump is exit 2")
     print("selftest: %d failures" % bad)

@@ -151,17 +151,43 @@ jobs:
           retention-days: 3
           if-no-files-found: warn
 
-  # The iPhone Duo probe. Its own job: it runs third-party code (the fold helper), so no step here reads a repository secret, and the only
-  # step that gets the token is the one that reads the draft release. The app build comes from that release alone.
-  duo:
-    name: duo (${{ inputs.flow }})
+  # The app build of the Duo probe, from the draft release alone. A draft release is visible only with write access, so this small job holds
+  # that permission and runs no third-party code of the probe. The archive goes to job duo through the cache: artifacts of a public
+  # repository can be downloaded by others. Same runner label as duo, so the cache is written and read with the same tools.
+  duo-build:
+    name: duo build fetch
     needs: lint
     if: ${{ inputs.device == 'iphone-duo' }}
     runs-on: xcode-27
-    timeout-minutes: 90
-    # A draft release is visible only with write access; the job only reads.
+    timeout-minutes: 10
     permissions:
       contents: write
+    steps:
+      - name: Fetch the kept app build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IN_ARTIFACT_SHA256: ${{ inputs.artifact_sha256 }}
+        run: |
+          case "$IN_ARTIFACT_SHA256" in *[!0-9a-f]*|'') echo "bad sha256 input"; exit 1;; esac
+          mkdir -p duo-build
+          gh release download sim-build -R "$GITHUB_REPOSITORY" --pattern "$IN_ARTIFACT_SHA256.tar.gz" --output duo-build/app.tar.gz
+
+      - name: Hand the build to job duo
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: duo-build/app.tar.gz
+          key: duo-build-${{ inputs.artifact_sha256 }}-${{ github.run_id }}
+
+  # The iPhone Duo probe. Its own job: it runs third-party code (the fold helper), so no step here reads a repository secret or is handed
+  # the token, and the token can only read. run-capture.sh checks the SHA-256 of the build again.
+  duo:
+    name: duo (${{ inputs.flow }})
+    needs: [lint, duo-build]
+    if: ${{ inputs.device == 'iphone-duo' }}
+    runs-on: xcode-27
+    timeout-minutes: 90
+    permissions:
+      contents: read
     steps:
       - name: Checkout the capture scripts only
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -176,14 +202,12 @@ jobs:
           bash -n duo-probe.sh
           python3 -I tools/duo_check.py --selftest
 
-      - name: Fetch the kept app build
-        env:
-          GH_TOKEN: ${{ github.token }}
-          IN_ARTIFACT_SHA256: ${{ inputs.artifact_sha256 }}
-        run: |
-          case "$IN_ARTIFACT_SHA256" in *[!0-9a-f]*|'') echo "bad sha256 input"; exit 1;; esac
-          mkdir -p "$RUNNER_TEMP/kept"
-          gh release download sim-build -R "$GITHUB_REPOSITORY" --pattern "$IN_ARTIFACT_SHA256.tar.gz" --output "$RUNNER_TEMP/kept/app.tar.gz"
+      - name: Take the build from job duo-build
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: duo-build/app.tar.gz
+          key: duo-build-${{ inputs.artifact_sha256 }}-${{ github.run_id }}
+          fail-on-cache-miss: true
 
       - name: Fetch the fold helper at its pinned commit
         env:
@@ -195,8 +219,10 @@ jobs:
           test "$(git -C "$RUNNER_TEMP/hinge" rev-parse HEAD)" = "$HINGE_COMMIT"
 
       - name: Run the probe
+        # Below the job's 90: a hung simctl boot, bootstatus or launch ends this step, and the upload below still runs.
+        timeout-minutes: 83
         env:
-          IN_ARTIFACT_FILE: ${{ runner.temp }}/kept/app.tar.gz
+          IN_ARTIFACT_FILE: ${{ github.workspace }}/duo-build/app.tar.gz
           IN_ARTIFACT_SHA256: ${{ inputs.artifact_sha256 }}
           IN_EXPECT_VERSION: ${{ inputs.expect_version }}
           IN_DEVICE: ${{ inputs.device }}

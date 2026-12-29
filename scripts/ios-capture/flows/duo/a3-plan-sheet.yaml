@@ -4,6 +4,20 @@ appId: events.liveitup.app
 - runFlow: ../_lib/nav-home.yaml
 - tapOn:
     id: dates-chip
+    retryTapIfNoChange: false
+# As in _state/plan.yaml: the chip tap can complete with no sheet. One more tap after the fade, only while the sheet is not open and the
+# chip is still on screen.
+- waitForAnimationToEnd:
+    timeout: 1500
+- runFlow:
+    when:
+      notVisible: '${S_PLAN_SHEET_TITLE}'
+      visible:
+        id: dates-chip
+    commands:
+      - tapOn:
+          id: dates-chip
+          retryTapIfNoChange: false
 - extendedWaitUntil:
     visible: '${S_PLAN_SHEET_TITLE}'
     timeout: 30000
