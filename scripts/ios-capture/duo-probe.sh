@@ -51,8 +51,10 @@ duo_hinge() {
   duo_cap "$limit" bash "$HINGE" -d "$UDID" "$@"
 }
 
-# duo_dump <path without .json>: one hierarchy of what is in front. 240 s, the first call also starts Maestro's driver.
-duo_dump() { duo_cap 240 maestro "${MAESTRO_COMMON[@]}" hierarchy > "$1.json" 2> "$1.err"; }
+# duo_dump <path without .json>: one hierarchy of what is in front. The first call also starts the Maestro driver, which took over 240 s on a
+# slow runner (run 52530907078, 2026-12-30: "Running tests" came 14 s before the stop), so it may take DUO_FIRST_SECS; later ones 240 s.
+DUO_FIRST_SECS=900
+duo_dump() { local s=240; [ "${1##*/}" != "preflight-closed" ] || s="$DUO_FIRST_SECS"; duo_cap "$s" maestro "${MAESTRO_COMMON[@]}" hierarchy > "$1.json" 2> "$1.err"; }
 
 # Called by the exit trap of run-capture.sh, so a run that stops early still lists what it saw.
 duo_strips() {
@@ -156,7 +158,7 @@ duo_look() {
 
 # Before the first flow: can Maestro read the closed phone, and the open one? Fail in minutes, not after every screen.
 duo_preflight() {
-  need_time 300 "the preflight"
+  need_time 1200 "the preflight"
   sleep 10
   duo_look closed preflight-closed "Maestro cannot start"
   if duo_open; then

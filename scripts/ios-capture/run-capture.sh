@@ -269,6 +269,7 @@ unzip -q "$MAESTRO_DIR/maestro.zip" -d "$MAESTRO_DIR/unpacked"
 export PATH="$MAESTRO_DIR/unpacked/maestro/bin:$PATH"
 export MAESTRO_CLI_NO_ANALYTICS=1
 export MAESTRO_DRIVER_STARTUP_TIMEOUT=180000
+[ "${IN_DEVICE:-}" != "iphone-duo" ] || export MAESTRO_DRIVER_STARTUP_TIMEOUT=840000
 if ! JAVA_HOME="$(/usr/libexec/java_home -v 17+ 2> /dev/null)"; then die "no Java 17+ on the runner"; fi
 export JAVA_HOME
 maestro --version
