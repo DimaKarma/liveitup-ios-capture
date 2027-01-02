@@ -62,15 +62,12 @@ appId: events.liveitup.app
     timeout: 30000
 - waitForAnimationToEnd:
     timeout: 3000
-# On the closed iPhone Duo (678 pt high) the soft keyboard covers every row: the tap hit a key (run 53290395696). The search key of our
-# field only closes the keyboard (SettingsScreen onSubmitEditing), the typed name and the rows stay.
+# On the closed iPhone Duo (678 pt high) the soft keyboard covers every row: the tap hit a key (run 53290395696). Close it first; the
+# typed name and the rows stay (SettingsScreen keyboardDismissMode on-drag).
 - runFlow:
     when:
       visible: 'q'
-    commands:
-      - pressKey: Enter
-      - waitForAnimationToEnd:
-          timeout: 2000
+    file: ../_lib/hide-keyboard.yaml
 - tapOn:
     text: '${S_SELECT_CITY}.*'
     index: 0
