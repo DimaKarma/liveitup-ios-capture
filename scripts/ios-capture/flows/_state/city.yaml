@@ -62,12 +62,16 @@ appId: events.liveitup.app
     timeout: 30000
 - waitForAnimationToEnd:
     timeout: 3000
-# On the closed iPhone Duo (678 pt high) the soft keyboard covers every row: the tap hit a key (run 53290395696). Close it first; the
-# typed name and the rows stay (SettingsScreen keyboardDismissMode on-drag).
+# On the closed iPhone Duo (678 pt high) the soft keyboard covers every row: the tap hit a key (run 53290395696), and Maestro's
+# hideKeyboard does nothing there (WARNED, run 53296157835). A tap on the plain text above the field closes it (SettingsScreen
+# keyboardShouldPersistTaps handled; the typed name and the rows stay).
 - runFlow:
     when:
       visible: 'q'
-    file: ../_lib/hide-keyboard.yaml
+    commands:
+      - tapOn: '${S_SELECTED_CITY}'
+      - waitForAnimationToEnd:
+          timeout: 2000
 - tapOn:
     text: '${S_SELECT_CITY}.*'
     index: 0
