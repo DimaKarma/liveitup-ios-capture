@@ -62,6 +62,18 @@ appId: events.liveitup.app
     timeout: 30000
 - waitForAnimationToEnd:
     timeout: 3000
+# On the closed iPhone Duo (678 pt high) the soft keyboard covers every row: the tap hit a key (run 53290395696). With the keyboard
+# up, scroll the rows above it first. Devices with the hardware keyboard never enter here.
+- runFlow:
+    when:
+      visible: 'q'
+    commands:
+      - swipe:
+          start: '30%,38%'
+          end: '30%,8%'
+          duration: 800
+      - waitForAnimationToEnd:
+          timeout: 2000
 - tapOn:
     text: '${S_SELECT_CITY}.*'
     index: 0
